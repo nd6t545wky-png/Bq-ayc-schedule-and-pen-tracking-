@@ -2727,10 +2727,18 @@ if (sb){
 }
 rebuildHist();
 if ("serviceWorker" in navigator && location.protocol==="https:"){
-  // when a new version takes over, reload once so it shows straight away (not mid-pen)
+  // when a new version takes over, reload once so it shows straight away (not mid-pen).
+  // At most once every 2 minutes: if a phone keeps reporting a "new" version on every load, reloading each time
+  // turns into an endless loop (the screen flashing between the sign-in banner and the app). Then the new version
+  // simply shows on the next open instead.
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", ()=>{
-    if (hadController && !(pen && pen.status==="live" && !$("v-live").hidden)) location.reload();
+    if (!hadController || (pen && pen.status==="live" && !$("v-live").hidden)) return;
+    let last = 0;
+    try{ last = Math.max(+sessionStorage.getItem("bqpen.swReload") || 0, +localStorage.getItem("bqpen.swReload") || 0); }catch(e){ return; }
+    if (Date.now() - last < 120000) return;
+    try{ sessionStorage.setItem("bqpen.swReload", String(Date.now())); localStorage.setItem("bqpen.swReload", String(Date.now())); }catch(e){ return; }
+    location.reload();
   });
   navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(r=>r.update()).catch(()=>{});
 }
