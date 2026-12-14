@@ -220,14 +220,14 @@ function span(from, n, label, kind){   // n days in a row from "from"
     return [d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), label, kind]; });
 }
 const CAL_ALL = [["2026-10-21","Coaches","event"],["2026-10-28","Induction","event"],["2026-11-30","All Stars","event"],
-  ["2026-12-06","GBL finish","event"],["2026-12-12","Camp","camp"],["2026-12-13","Camp (TBA)","camp"],["2026-12-14","Game TBA","game"]];
+  ["2026-12-06","GBL finish","event"],["2026-12-12","Camp","camp"],["2026-12-13","Camp (TBA)","camp"]];
 const CAL = {
   U18: CAL_ALL.concat([
     ["2026-11-02","PH","train"],["2026-11-04","Hendra","train"],["2026-11-09","Redcliffe","train"],["2026-11-11","Hendra","train"],
     ["2026-11-16","TBA","train"],["2026-11-18","vs PH","game"],["2026-11-23","PH","train"],["2026-11-25","Hendra","train"],
     ["2026-11-26","Bandits (home)","game"],
     ["2026-12-02","Hendra","train"],["2026-12-05","Bandits","game"],["2026-12-07","Hendra","train"],["2026-12-09","Hendra","train"],
-    ["2026-12-16","Hendra","train"],["2026-12-19","Camp","camp"],["2026-12-20","Camp","camp"],["2026-12-23","Hendra","train"],
+    ["2026-12-14","Game TBA","game"],["2026-12-16","Hendra","train"],["2026-12-19","Camp","camp"],["2026-12-20","Camp","camp"],["2026-12-23","Hendra","train"],
     ["2026-12-28","Camp","camp"],["2026-12-30","Hendra","train"],
     ["2027-01-02","Camp","camp"],["2027-01-03","vs Padres","game"],["2027-01-05","TBA","event"],["2027-01-06","Off","off"],
     ["2027-01-07","Travel","travel"]], span("2027-01-08", 7, "Nationals", "tour")),
@@ -235,7 +235,7 @@ const CAL = {
     ["2026-11-02","PH","train"],["2026-11-05","Hendra","train"],["2026-11-09","Redlands","train"],["2026-11-12","Hendra","train"],
     ["2026-11-16","Runcorn","train"],["2026-11-19","Hendra","train"],["2026-11-23","PH","train"],["2026-11-26","Hendra","train"],
     ["2026-12-03","Hendra","train"],["2026-12-05","Home game","game"],["2026-12-07","Hendra","train"],["2026-12-10","Hendra","train"]],
-    span("2026-12-17", 4, "NZ", "tour"), [["2026-12-23","Hendra","train"],["2026-12-30","Hendra","train"],
+    span("2026-12-16", 4, "NZ", "tour"), [["2026-12-23","Hendra","train"],["2026-12-30","Hendra","train"],
     ["2027-01-02","Camp","camp"],["2027-01-03","Camp","camp"],["2027-01-04","Off","off"],["2027-01-05","Travel","travel"]],
     span("2027-01-06", 7, "Nationals", "tour")),
   AYWC: [], AWC: [],
@@ -1167,7 +1167,11 @@ function renderWeek(){
   // any day of last week or this week
   $("w-gamedate").min = weekDates(-1).Mon; $("w-gamedate").max = weekDates(0).Sun;
   $("w-wk").hidden = role==="coach";
-  $("w-note").textContent = setup.age+(bq.length ? " BQ training: "+bq.map(d=>DAYS.find(x=>x[0]===d)[1]).join(" and ") : ": no set BQ training days")+"."+penNote+" Soft tissue, bands and recovery every day except the no-throw day.";
+  // inside the BQ calendar the training days are this week's sessions on it (the day cards use the same);
+  // outside it, the usual training days
+  const calWeek = DAYS.some(([d])=>inCal(dates[d])), bqWeek = calWeek ? DAYS.map(([d])=>d).filter(d=>(calEvent(setup.age, dates[d])||{}).kind==="train") : bq;
+  $("w-note").textContent = setup.age+(bqWeek.length ? " BQ training: "+bqWeek.map(d=>DAYS.find(x=>x[0]===d)[1]).join(", ").replace(/, ([^,]*)$/, " and $1")
+    : calWeek && bq.length ? ": no BQ training this week" : ": no set BQ training days")+"."+penNote+" Soft tissue, bands and recovery every day except the no-throw day.";
   if (DAYS.some(([k])=>programDay(ath, dates[k]))) $("w-note").textContent = `${ath}'s own throwing program this week (it replaces the usual schedule). ${athProgram(ath).note}`;
   const gameDays = [];
   $("w-days").innerHTML = DAYS.map(([d,full])=>{
