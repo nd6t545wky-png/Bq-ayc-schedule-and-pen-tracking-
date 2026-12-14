@@ -1167,7 +1167,11 @@ function renderWeek(){
   // any day of last week or this week
   $("w-gamedate").min = weekDates(-1).Mon; $("w-gamedate").max = weekDates(0).Sun;
   $("w-wk").hidden = role==="coach";
-  $("w-note").textContent = setup.age+(bq.length ? " BQ training: "+bq.map(d=>DAYS.find(x=>x[0]===d)[1]).join(" and ") : ": no set BQ training days")+"."+penNote+" Soft tissue, bands and recovery every day except the no-throw day.";
+  // inside the BQ calendar the training days are this week's sessions on it (the day cards use the same);
+  // outside it, the usual training days
+  const calWeek = DAYS.some(([d])=>inCal(dates[d])), bqWeek = calWeek ? DAYS.map(([d])=>d).filter(d=>(calEvent(setup.age, dates[d])||{}).kind==="train") : bq;
+  $("w-note").textContent = setup.age+(bqWeek.length ? " BQ training: "+bqWeek.map(d=>DAYS.find(x=>x[0]===d)[1]).join(", ").replace(/, ([^,]*)$/, " and $1")
+    : calWeek && bq.length ? ": no BQ training this week" : ": no set BQ training days")+"."+penNote+" Soft tissue, bands and recovery every day except the no-throw day.";
   if (DAYS.some(([k])=>programDay(ath, dates[k]))) $("w-note").textContent = `${ath}'s own throwing program this week (it replaces the usual schedule). ${athProgram(ath).note}`;
   const gameDays = [];
   $("w-days").innerHTML = DAYS.map(([d,full])=>{
