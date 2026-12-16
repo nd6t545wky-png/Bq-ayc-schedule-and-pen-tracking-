@@ -35,11 +35,13 @@
 
   <!-- SCHEDULE -->
   <section id="v-sched" class="wrap" style="gap:12px">
-    <div class="card">
+    <div class="wstrip" id="w-strip" hidden></div>
+    <div class="card" id="w-ctl">
       <div id="w-athwrap"><div class="label">Athlete</div><input id="w-ath" list="athletes" placeholder="Athlete name, for arm check-ins" autocomplete="off"></div>
       <div class="row">
         <div><div class="label">Age group</div><div class="seg" id="w-age"><button data-v="U16">U16</button><button data-v="U18">U18</button><button data-v="AYWC">AYWC</button><button data-v="AWC">AWC</button></div></div>
       </div>
+      <details class="wmore" id="w-more" open><summary id="w-moresum">Games, notes and last week</summary><div class="wmore-in">
       <div id="w-typewrap"><div class="label">This week's games</div><select id="w-type"></select>
         <div id="w-pitchwrap" hidden><div class="label" style="margin-top:10px">Pitched</div><div class="seg" id="w-pitch"></div></div></div>
       <div id="w-gpick" hidden>
@@ -54,6 +56,7 @@
         <div><div class="label">Game date</div><input type="date" id="w-gamedate"></div>
         <button type="button" class="primary" id="w-gamego">Open game log</button>
       </div>
+      </div></details>
     </div>
     <div class="card" id="team" hidden>
       <div class="livehead"><h2 id="team-title">Team arm check-ins</h2></div>

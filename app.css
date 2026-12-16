@@ -296,3 +296,43 @@ button[data-pain].on{background:color-mix(in srgb,var(--miss) 18%,transparent);c
 /* live pen: nothing floats over the strike zone, and on short phones the zone fits on screen */
 body:has(#v-live:not([hidden])) .tabs,body:has(#v-live:not([hidden])) header.top{display:none}
 @media (max-height:720px){#v-live{gap:8px!important}#v-live .card{padding-top:12px;padding-bottom:12px}#v-live .zsvg{max-height:58vh;width:auto;max-width:100%;display:block;margin:0 auto}#v-live .next .pt{font-size:26px}}
+
+/* ---------- the week at a glance: each day a column filled to its throwing intensity ---------- */
+.wstrip{display:flex;flex-direction:column;gap:14px;padding:4px 2px 2px}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.sday{font-family:var(--display);font-weight:700;font-size:44px;line-height:.9;letter-spacing:-.01em;text-transform:uppercase}
+.snow{display:flex;flex-direction:column;align-items:flex-end;text-align:right;min-width:0}
+.snow b{font-family:var(--display);font-size:34px;line-height:.95;color:var(--gold);font-variant-numeric:tabular-nums}
+.snow span{font-size:14px;color:var(--muted)}
+.scols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.scol{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;min-height:0;background:transparent;border-radius:12px;color:var(--muted)}
+.sbar{position:relative;display:block;width:100%;height:76px;border-radius:10px;background:var(--fill);overflow:hidden}
+.sbar i{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--brand,var(--maroon)) 80%,var(--ink) 20%);border-radius:10px 10px 0 0}
+.scol.pen .sbar i{background:color-mix(in srgb,var(--gold) 55%,var(--brand,var(--maroon)))}
+.scol.game .sbar i{background:var(--gold)}
+.scol.off .sbar i{background:transparent}
+.scol .sd{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.06em}
+.scol .sn{font-size:12px;font-variant-numeric:tabular-nums;margin-top:-4px}
+.scol.now .sbar{box-shadow:0 0 0 2px var(--gold)}
+.scol.now .sd,.scol.now .sn{color:var(--ink)}
+/* players: today's plan comes straight after the strip, then the rest of the week */
+.days .day.today{order:-1}
+#w-ctl:has(> details.wmore:only-of-type){gap:0}
+.wmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--muted);min-height:28px}
+.wmore>summary::-webkit-details-marker{display:none}
+.wmore>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.wmore[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.wmore-in{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+
+/* ---------- motion: quiet, quick, and off for anyone who asks for less ---------- */
+html{-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:no-preference){
+  button,.seg button,.checklist button,.tag{transition:background-color .15s ease,color .15s ease,border-color .15s ease,transform .12s ease,opacity .15s ease}
+  button:active:not(:disabled){transform:scale(.97);opacity:1}
+  .tabs button:active{transform:none}
+  section.wrap:not([hidden]){animation:viewin .22s ease-out}
+  .day.opening>:not(.dayhead):not(.dtype),.wmore[open]>.wmore-in{animation:rise .22s ease-out}
+  .sbar i{transition:height .35s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
