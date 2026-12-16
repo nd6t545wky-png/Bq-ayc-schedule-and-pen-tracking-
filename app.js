@@ -1355,7 +1355,21 @@ function setTab(t){
   if (t==="hit"){ if (role!=="player" && !$("h-ath").value) $("h-ath").value = $("w-ath").value; renderHit(); }
   else if (t==="pens" && $("v-live").hidden && $("v-sum").hidden) $("v-setup").hidden = false;
 }
-// the menu stays the same size, pinned to the bottom (it used to shrink while scrolling)
+// the menu stays pinned to the bottom and shrinks to icons while scrolling down; it grows back when scrolling up
+{
+  let lastY = window.scrollY, ticking = false;
+  window.addEventListener("scroll", ()=>{
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(()=>{
+      const y = window.scrollY, d = y - lastY;
+      if (y < 40) $("tabs").classList.remove("mini");
+      else if (d > 6) $("tabs").classList.add("mini");
+      else if (d < -6) $("tabs").classList.remove("mini");
+      if (Math.abs(d) > 6 || y < 40) lastY = y;
+      ticking = false;
+    });
+  }, {passive:true});
+}
 // "Log this bullpen": carry on with a pen in progress (this session, or one saved on this phone),
 // otherwise a new pen for that athlete and day
 let penForDate = null;

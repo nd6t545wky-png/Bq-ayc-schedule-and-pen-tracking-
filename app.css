@@ -351,6 +351,5 @@ html{-webkit-tap-highlight-color:transparent}
 /* athletes: today's schedule (and the rest of the week) first, the week's workload strip below it, settings last */
 #v-sched.athlete-first>#w-days{order:-2}
 #v-sched.athlete-first>#w-strip{order:-1;background:var(--surface);border-radius:22px;padding:18px}
-/* the menu: always pinned to the bottom at one size */
+/* the menu: always pinned to the bottom (it shrinks to icons while scrolling down) */
 .tabs{position:fixed;transform:none}
-.tabs.mini{padding-top:6px;padding-bottom:6px}.tabs.mini button{min-height:54px;padding:6px 2px;gap:3px}.tabs.mini button span{max-height:none;opacity:1}
