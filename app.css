@@ -351,6 +351,36 @@ html{-webkit-tap-highlight-color:transparent}
 /* athletes: today's schedule (and the rest of the week) first, the week's workload strip below it, settings last */
 #v-sched.athlete-first>#w-days{order:-2}
 #v-sched.athlete-first>#w-strip{order:-1;background:var(--surface);border-radius:22px;padding:18px}
-/* the menu: always pinned to the bottom at one size */
+/* the menu: always pinned to the bottom (it shrinks to icons while scrolling down) */
 .tabs{position:fixed;transform:none}
-.tabs.mini{padding-top:6px;padding-bottom:6px}.tabs.mini button{min-height:54px;padding:6px 2px;gap:3px}.tabs.mini button span{max-height:none;opacity:1}
+
+/* ---------- iOS 27 look without the template finish ----------
+   iOS first: large continuous corners, grouped inset lists, a native segmented track, the floating glass menu.
+   What made it read as generated is gone: no pills on every label, no tracked capitals, no gold outlines on
+   everything, no dot separators, and the days sit in one grouped list instead of a stack of floating tiles. */
+:root:not([data-look-off]){--rule:rgba(255,255,255,.09);--thumb-on:rgba(255,255,255,.17)}
+/* the days: one inset grouped list, hairline separators inset from the left like Settings */
+.days{gap:0;background:var(--surface);border-radius:26px;overflow:hidden}
+.days .day{background:transparent;border-radius:0;box-shadow:none;position:relative}
+.days .day+.day::before{content:"";position:absolute;top:0;left:18px;right:0;border-top:.5px solid var(--rule)}
+.days .day.today{box-shadow:none;background:rgba(255,255,255,.035)}
+.dayname small{font-family:var(--font);font-size:14px;letter-spacing:0;text-transform:none}
+/* what kind of day it is: secondary text, as iOS lists show a detail, not a pill */
+.tag,.tag.game,.tag.pen,.tag.ev,.tag.bq,.tag.off{background:none;box-shadow:none;padding:0;border-radius:0;font-size:15px}
+.tag{color:var(--muted)}.tag.game{color:var(--gold);font-weight:600}.tag.pen{color:var(--ink);font-weight:600}.tag.bq{color:var(--gold)}
+/* section labels in sentence case */
+.label{text-transform:none;letter-spacing:0;font-family:var(--font);font-size:14px;font-weight:600}
+/* single-choice controls: the iOS segmented track with a lighter thumb */
+.seg{gap:2px;padding:2px;background:rgba(255,255,255,.08);border-radius:12px}
+.seg button,.seg button.on{border:0;border-radius:10px;min-height:40px;background:transparent;color:var(--ink);box-shadow:none}
+.seg button.on{background:var(--thumb-on);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+/* multi-choice (pitch mix and similar): glass capsules, selected filled maroon, no gold rims */
+.checklist button,.hres button{border:0;background:rgba(255,255,255,.08)}
+.checklist button.on,.hres button.on,.scale button.on,.toggles button.on{background:var(--brand);border-color:var(--brand);box-shadow:none;color:var(--ink)}
+.scale button{border-color:var(--rule)}
+button.primary{box-shadow:none}
+/* the workload strip: iOS chart bars, today named underneath in gold */
+.sbar{border-radius:8px}
+.sbar i{border-radius:8px 8px 0 0}
+.scol.now .sbar{box-shadow:none}
+.scol.now .sd,.scol.now .sn{color:var(--gold)}
