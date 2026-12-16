@@ -802,6 +802,7 @@ const intensityOf = (t, T) => t==="off" ? 0 : T.cls==="game" ? 100 : (parseInt(S
 function renderStrip(dates, w, ath, today, posOnly, built, games){
   const el = $("w-strip"), player = role==="player";
   el.hidden = !(player || ath);
+  $("v-sched").classList.toggle("athlete-first", player);
   // players: the games picker, notes and last week fold away under one line (open on a week without game days built in)
   const more = $("w-more");
   if (!player) more.open = true;
@@ -817,8 +818,10 @@ function renderStrip(dates, w, ath, today, posOnly, built, games){
       <span class="sbar"><i style="height:${Math.max(v, 4)}%"></i></span><span class="sd">${d.slice(0,1)}</span><span class="sn">${+dates[d].slice(8)}</span></button>`;
   }).join("");
   const td = today && DAYS.find(([d])=>d===today), tt = td && (programDay(ath, dates[today]) || {T: DAYTYPES[w.d[today]]}).T;
-  el.innerHTML = `<div class="shead">${td ? `<div class="sday">${td[1]}</div><div class="snow"><b>${esc(tt.i==="0%" ? "Rest" : tt.i)}</b><span>${esc(tt.n)}</span></div>`
-      : `<div class="sday">${schedWeek ? "Last week" : "This week"}</div>`}</div>
+  const wk = schedWeek ? "Last week" : "This week";
+  el.innerHTML = `<div class="shead">${player ? `<div class="label" style="margin:0">Workload · ${wk.toLowerCase()}</div>`
+      : td ? `<div class="sday">${td[1]}</div><div class="snow"><b>${esc(tt.i==="0%" ? "Rest" : tt.i)}</b><span>${esc(tt.n)}</span></div>`
+      : `<div class="sday">${wk}</div>`}</div>
     <div class="scols">${cols}</div>`;
 }
 let stripFolded = false;
@@ -1352,20 +1355,7 @@ function setTab(t){
   if (t==="hit"){ if (role!=="player" && !$("h-ath").value) $("h-ath").value = $("w-ath").value; renderHit(); }
   else if (t==="pens" && $("v-live").hidden && $("v-sum").hidden) $("v-setup").hidden = false;
 }
-{
-  let lastY = window.scrollY, ticking = false;
-  window.addEventListener("scroll", ()=>{
-    if (ticking) return; ticking = true;
-    requestAnimationFrame(()=>{
-      const y = window.scrollY, d = y - lastY;
-      if (y < 40) $("tabs").classList.remove("mini");
-      else if (d > 6) $("tabs").classList.add("mini");
-      else if (d < -6) $("tabs").classList.remove("mini");
-      if (Math.abs(d) > 6 || y < 40) lastY = y;
-      ticking = false;
-    });
-  }, {passive:true});
-}
+// the menu stays the same size, pinned to the bottom (it used to shrink while scrolling)
 // "Log this bullpen": carry on with a pen in progress (this session, or one saved on this phone),
 // otherwise a new pen for that athlete and day
 let penForDate = null;
