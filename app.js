@@ -808,8 +808,8 @@ function renderStrip(dates, w, ath, today, posOnly, built, games){
   if (!player) more.open = true;
   else if (!stripFolded){ more.open = !built; stripFolded = true; }
   const gd = DAYS.filter(([d])=>games[dates[d]]).map(([d])=>d);
-  $("w-moresum").textContent = (built ? (gd.length ? "Games "+(gd.length>2 && DAYS.findIndex(([d])=>d===gd[gd.length-1])-DAYS.findIndex(([d])=>d===gd[0])===gd.length-1 ? gd[0]+"–"+gd[gd.length-1] : gd.join(", ")) : "No games") + " · " : "")
-    + (schedWeek ? "Last week" : "This week") + " · notes";
+  $("w-moresum").textContent = (built ? (gd.length ? "Games "+(gd.length>2 && DAYS.findIndex(([d])=>d===gd[gd.length-1])-DAYS.findIndex(([d])=>d===gd[0])===gd.length-1 ? gd[0]+"–"+gd[gd.length-1] : gd.join(", ")) : "No games") : "This week")
+    + (schedWeek ? ", last week" : "") + ". Notes, other weeks";
   if (el.hidden) return;
   const cols = DAYS.map(([d, full])=>{
     const cu = programDay(ath, dates[d]), t = cu ? cu.t : w.d[d], T = cu ? cu.T : DAYTYPES[t];
@@ -819,7 +819,7 @@ function renderStrip(dates, w, ath, today, posOnly, built, games){
   }).join("");
   const td = today && DAYS.find(([d])=>d===today), tt = td && (programDay(ath, dates[today]) || {T: DAYTYPES[w.d[today]]}).T;
   const wk = schedWeek ? "Last week" : "This week";
-  el.innerHTML = `<div class="shead">${player ? `<div class="label" style="margin:0">Workload · ${wk.toLowerCase()}</div>`
+  el.innerHTML = `<div class="shead">${player ? `<div class="label" style="margin:0">Workload, ${wk.toLowerCase()}</div>`
       : td ? `<div class="sday">${td[1]}</div><div class="snow"><b>${esc(tt.i==="0%" ? "Rest" : tt.i)}</b><span>${esc(tt.n)}</span></div>`
       : `<div class="sday">${wk}</div>`}</div>
     <div class="scols">${cols}</div>`;
@@ -2038,7 +2038,7 @@ function renderProfile(){
     : bz && bz.status==="ambiguous" ? `Ballclubz: more than one player called ${esc(name)}. Tell Dylan their club so the right games come in.`
     : bz && bz.status==="not_found" ? (isCoach ? `Not found on Ballclubz (${esc(BZ_LEAGUE[bz.league]||bz.league)}), so games are logged by hand.` : "")
     : "";
-  $("pf-sub").textContent = [a.age, TYPE_NAME[a.type], a.hand ? (a.hand==="L"?"LHP":"RHP") : "", (a.mix||[]).length ? "throws "+a.mix.join(", ") : "", BATS_NAME[a.bats] || ""].filter(Boolean).join(" · ");
+  $("pf-sub").textContent = [a.age, TYPE_NAME[a.type], a.hand ? (a.hand==="L"?"LHP":"RHP") : "", (a.mix||[]).length ? "throws "+a.mix.join(", ") : "", BATS_NAME[a.bats] || ""].filter(Boolean).join(", ");
   const joined = joinDates[slug(name)];
   $("pf-joined").textContent = joined ? "Joined the app "+new Date(joined+"T00:00:00").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"})
     : d.account===false && !profMine ? "Hasn't joined the app yet" : "";
