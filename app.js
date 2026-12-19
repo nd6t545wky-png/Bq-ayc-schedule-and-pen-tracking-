@@ -854,7 +854,7 @@ const GAME_FIELDS = [
 const C11_TARGET = 70, STRIKE_GOAL = 60, FPS_GOAL = 60, OS2K_GOAL = 60, QAB_GOAL = 60, HARD_GOAL = 50, SIT_GOAL = 60;   // BQ approach goals
 // Pitch Smart guidelines for 15-18 year olds (daily max by age; rest days by pitch count)
 const PITCH_MAX = {U16:95, U18:105};
-const restDays = n => n>=76 ? 4 : n>=61 ? 3 : n>=46 ? 2 : n>=31 ? 1 : 0;
+const restDays = (n, age) => n>=(age==="U18" ? 81 : 76) ? 4 : n>=61 ? 3 : n>=46 ? 2 : n>=31 ? 1 : 0;   // 4 days from 76 at 15-16, from 81 at 17-18
 function getGame(athlete, date){ const id = checkinId(athlete, date); return outbox().games[id] || gameDocs[id] || null; }
 function ipOuts(ip){ const m = /^(\d+)(?:\.([012]))?$/.exec(String(ip||"").trim()); return m ? (+m[1])*3 + (+(m[2]||0)) : null; }
 function athleteAge(athlete){ const a = athleteDocs[slug(athlete)]; return (a && a.age) || setup.age; }
@@ -878,7 +878,7 @@ function gameSummaryHtml(g, athlete){
   let warn = "";
   if (P!=null && max){
     if (P>max) warn = `Over the Pitch Smart daily max (${max} for ${athleteAge(athlete)})`;
-    notes.push(`Pitch Smart rest: ${restDays(P)} day${restDays(P)===1?"":"s"}`);
+    const rest = restDays(P, athleteAge(athlete)); notes.push(`Pitch Smart rest: ${rest} day${rest===1?"":"s"}`);
   }
   return `${g.opp?`<div class="gnote">vs ${esc(g.opp)}</div>`:""}<div class="gstats">${cells.map(([k,v])=>`<div><b${k.startsWith("1-1") ? ` style="color:var(${parseInt(v)>=C11_TARGET?"--hit":"--miss"})"` : ""}>${esc(v)}</b><span>${k}</span></div>`).join("")}</div>
     ${notes.length?`<div class="gnote">${esc(notes.join(" · "))}</div>`:""}${warn?`<div class="gwarn">${esc(warn)}</div>`:""}${g.notes?`<div class="gnote">${esc(g.notes)}</div>`:""}`;
@@ -1053,7 +1053,7 @@ function needsAttention(names){
     gs.forEach((g,i)=>{
       if (max && +g.pitches > max) out.push(`${e}: ${g.pitches} pitches on ${dd(g.date)}, over the daily max of ${max}`);
       const prev = gs[i-1]; if (!prev) return;
-      const need = restDays(+prev.pitches), had = Math.round((new Date(g.date) - new Date(prev.date))/864e5) - 1;
+      const need = restDays(+prev.pitches, athleteAge(name)), had = Math.round((new Date(g.date) - new Date(prev.date))/864e5) - 1;
       if (had < need) out.push(`${e}: pitched ${dd(g.date)} on ${had} day${had===1?"":"s"} rest (needed ${need} after ${prev.pitches} pitches on ${dd(prev.date)})`);
     });
   });
@@ -1922,7 +1922,7 @@ function gameSummary(g){
     r2kPct: n(g.bf) && n(g.r2k)!=null ? Math.round(100*n(g.r2k)/n(g.bf)) : null,
     os2kPct: n(g.p2k) && n(g.os2k)!=null ? Math.round(100*n(g.os2k)/n(g.p2k)) : null,
     whip: outs && (g.bb!=null || g.h!=null) ? r(((n(g.bb)||0)+(n(g.h)||0))*3, outs, 2) : null, pitchesPerInning: P!=null ? r(P*3, outs, 1) : null,
-    restDays: max && P!=null ? restDays(P) : null, overMax: max && P!=null ? (P>max ? "Yes" : "No") : null};
+    restDays: max && P!=null ? restDays(P, athleteAge(g.athlete)) : null, overMax: max && P!=null ? (P>max ? "Yes" : "No") : null};
 }
 function hitSummary(pas){
   const t = hitStats(pas), c = code => pas.filter(p=>p.res===code).length, r3 = v => v==null ? null : +v.toFixed(3);
