@@ -522,7 +522,9 @@ function bzTodo(doc){
 const isBunt = res => !!(HR_BY[res] && HR_BY[res][2].bunt);
 // hard hit: thumb up / down on every result but a bunt (older at-bats used Hard / Medium / Weak contact)
 // Quality at-bat: any one of these. The last three are quick taps on the at-bat screen.
-const QAB_TAPS = [["p7","7+ pitches"]];   // "battled with 2 strikes" no longer counts as a QAB
+const QAB_TAPS = [["p8","8+ pitches"]];   // "battled with 2 strikes" no longer counts as a QAB
+// at-bats logged before the 8-pitch rule keep their 7+ pitches tap, and it still counts for them
+const OLD_QAB_TAPS = [["p7","7+ pitches (old rule)"]], ALL_QAB_TAPS = QAB_TAPS.concat(OLD_QAB_TAPS);
 // situation taps that go with any result, shown under Situation next to Sac fly / Sac bunt
 const SIT_TAPS = [["adv","Moved the runner"],["r3","Scored runner from 3rd"],["hnr","Hit and run"],["sitx","Missed the situation"]];
 // situational execution: executed = sac fly / sac bunt / moved the runner / scored from 3rd / hit and run; chances = those plus "Missed the situation"
@@ -533,7 +535,7 @@ function qabWhy(p){
   if (c.h) why.push("hit"); if (c.bb) why.push("walk"); if (c.hbp) why.push("HBP");
   if (hardOf(p)===1) why.push("hard hit"); if (p.rbi) why.push("RBI"); if (p.r3) why.push("runner from 3rd");
   if (c.sh || c.sf) why.push("sacrifice"); if (p.adv) why.push("moved the runner"); if (p.hnr) why.push("hit and run");
-  QAB_TAPS.forEach(([k,l])=>{ if (p[k]) why.push(l.toLowerCase()); });
+  ALL_QAB_TAPS.forEach(([k,l])=>{ if (p[k]) why.push(l.toLowerCase()); });
   return why;
 }
 const hardOf = p => p.hh!=null ? p.hh : p.qual && (HR_BY[p.res]||[])[2]?.bip ? (p.qual==="H" ? 1 : 0) : null;
@@ -563,7 +565,7 @@ const avgFmt = v => v==null ? "–" : (v>=1 ? v.toFixed(3) : v.toFixed(3).replac
 const pctFmt = v => v==null ? "–" : Math.round(v*100)+"%";
 // every at-bat of a game, read-only (result, hard hit, spray zone, RBI, situation taps, QAB)
 function abListHtml(pas){
-  return `<div class="palist">${pas.map((p,i)=>`<div class="prow"><div><b>${i+1}.</b> ${qabWhy(p).length?'<span class="qab">QAB ✓</span>':""}${esc((HR_BY[p.res]||[,p.res])[1])}${p.hh!=null ? (p.hh ? " · 👍" : " · 👎") : p.qual?` · ${({H:"hard",M:"medium",W:"weak"})[p.qual]}`:""}${p.zone?` · ${esc(p.zone)}`:""}${(m=>m.length?`<div class="m">${m.join(" · ")}</div>`:"")([p.rbi?p.rbi+" RBI":"", ...SIT_TAPS.concat(QAB_TAPS).filter(([k])=>p[k]).map(([,l])=>l)].filter(Boolean))}</div></div>`).join("")}</div>`;
+  return `<div class="palist">${pas.map((p,i)=>`<div class="prow"><div><b>${i+1}.</b> ${qabWhy(p).length?'<span class="qab">QAB ✓</span>':""}${esc((HR_BY[p.res]||[,p.res])[1])}${p.hh!=null ? (p.hh ? " · 👍" : " · 👎") : p.qual?` · ${({H:"hard",M:"medium",W:"weak"})[p.qual]}`:""}${p.zone?` · ${esc(p.zone)}`:""}${(m=>m.length?`<div class="m">${m.join(" · ")}</div>`:"")([p.rbi?p.rbi+" RBI":"", ...SIT_TAPS.concat(ALL_QAB_TAPS).filter(([k])=>p[k]).map(([,l])=>l)].filter(Boolean))}</div></div>`).join("")}</div>`;
 }
 // Direction of a ball in play, from home plate: negative is the left side. Up the middle is between where the
 // shortstop and second baseman stand; pull and opposite field are everything outside them (by batting side).
@@ -630,7 +632,7 @@ function hitBreakdownHtml(pas, id, bats){
   const dots = pas.filter(p=>p.x!=null).map(p=>({x:p.x, y:p.y, c:dotColour(p.res), r:5}));
   const results = [["Single","1B"],["Double","2B"],["Triple","3B"],["Home run","HR"],["Bunt hit","BH"],["Walk","BB"],["Hit by pitch","HBP"],["Reached on error","ROE"],["Fielder's choice","FC"],
     ["K swinging","KS"],["K looking","KL"],["Ground out","GO"],["Fly out","FO"],["Line out","LO"],["Pop out","PO"],["Bunt out","BO"],["Strikeout","K"],["Out","OUT"],["HBP / sacrifice","XPA"],["Sac fly","SF"],["Sac bunt","SH"]].map(([l,c])=>row(l, n(c), pa)).join("");
-  const sit = [["RBI", pas.reduce((a,p)=>a+(p.rbi||0),0)], ...SIT_TAPS.concat(QAB_TAPS).map(([k,l])=>[l, pas.filter(p=>p[k]).length])].map(([l,v])=>row(l, v)).join("");
+  const sit = [["RBI", pas.reduce((a,p)=>a+(p.rbi||0),0)], ...SIT_TAPS.concat(ALL_QAB_TAPS).map(([k,l])=>[l, pas.filter(p=>p[k]).length])].map(([l,v])=>row(l, v)).join("");
   return `${dots.length ? `<div class="label" style="margin-top:8px">Spray chart <span>· every ball in play</span></div>${fieldSvg(id, dots)}
       <div class="legend"><span><i style="background:var(--hit)"></i>Hit</span><span><i style="background:var(--miss)"></i>Out</span><span><i style="background:var(--gold)"></i>Error</span></div>` : ""}
     ${side.length ? `<div class="gnote">Balls in play: ${side.length} · ${(([pull, oppo], pc) => bats==="R" || bats==="L"
@@ -696,7 +698,7 @@ function renderHit(){
   $("h-noteswrap").hidden = false; $("h-gnotes").value = (doc && doc.notes) || "";
   // this game
   $("h-game").innerHTML = `<div class="livehead"><div><div class="label" style="margin:0">${new Date(date+"T00:00:00").toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"short"})}</div><div class="hitline">${pas.length ? gameLine(pas) : "No at-bats yet"}</div></div></div>
-    ${pas.length ? `<div class="palist">${pas.map((p,i)=>`<div class="prow"><div><b>${i+1}.</b> ${qabWhy(p).length?'<span class="qab">QAB ✓</span>':""}${esc(HR_BY[p.res][1])}${p.hh!=null ? (p.hh ? " · 👍 hard hit" : " · 👎") : p.qual?` · ${({H:"hard",M:"medium",W:"weak"})[p.qual]}`:""}${p.zone?` · ${esc(p.zone)}`:""}${(m=>m.length?`<div class="m">${m.join(" · ")}</div>`:"")([p.rbi?p.rbi+" RBI":"", ...SIT_TAPS.concat(QAB_TAPS).filter(([k])=>p[k]).map(([,l])=>l)].filter(Boolean))}</div><div class="pacts">${HR_BY[p.res][2].bip && !isBunt(p.res) ? `<span class="seg hhseg">${[[1,"👍"],[0,"👎"]].map(([v,l])=>`<button type="button" data-pahh="${i}|${v}" class="${p.hh===v?'on':''}" aria-label="${v?"Hard hit":"Not hard hit"}" aria-pressed="${p.hh===v}">${l}</button>`).join("")}</span>` : ""}<button class="small ghost" data-parm="${i}">Remove</button></div></div>`).join("")}</div>` : ""}
+    ${pas.length ? `<div class="palist">${pas.map((p,i)=>`<div class="prow"><div><b>${i+1}.</b> ${qabWhy(p).length?'<span class="qab">QAB ✓</span>':""}${esc(HR_BY[p.res][1])}${p.hh!=null ? (p.hh ? " · 👍 hard hit" : " · 👎") : p.qual?` · ${({H:"hard",M:"medium",W:"weak"})[p.qual]}`:""}${p.zone?` · ${esc(p.zone)}`:""}${(m=>m.length?`<div class="m">${m.join(" · ")}</div>`:"")([p.rbi?p.rbi+" RBI":"", ...SIT_TAPS.concat(ALL_QAB_TAPS).filter(([k])=>p[k]).map(([,l])=>l)].filter(Boolean))}</div><div class="pacts">${HR_BY[p.res][2].bip && !isBunt(p.res) ? `<span class="seg hhseg">${[[1,"👍"],[0,"👎"]].map(([v,l])=>`<button type="button" data-pahh="${i}|${v}" class="${p.hh===v?'on':''}" aria-label="${v?"Hard hit":"Not hard hit"}" aria-pressed="${p.hh===v}">${l}</button>`).join("")}</span>` : ""}<button class="small ghost" data-parm="${i}">Remove</button></div></div>`).join("")}</div>` : ""}
     ${doc && doc.src==="ballclubz" && bzTodo(doc) ? `<div class="gnote bztodo">Imported from Ballclubz. ${esc(bzTodo(doc))}</div>` : ""}`;
   // new plate appearance
   const d = hitDraft = hitDraft || {res:null, hh:null, r3:0, p6:0, adv:0, two:0, x:null, y:null, zone:null, rbi:0};
