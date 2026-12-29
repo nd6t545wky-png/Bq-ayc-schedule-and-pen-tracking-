@@ -1892,6 +1892,25 @@ $("s-del-yes").addEventListener("click", ()=>{
   show("v-setup");
 });
 
+// A bullpen left "in progress" (the app closed before Finish pen was tapped, often after the last pitch) is closed
+// 12 hours after its last pitch: with pitches it becomes a finished pen; one never started (no pitches) is removed
+// when a coach opens the app (players can't delete pens). The pen open on screen is never touched.
+const STALE_PEN_MS = 12*3600e3;
+function closeStalePens(rows){
+  const ob = outbox(); let changed = false;
+  for (const r of rows){
+    if (!r || r.status!=="live" || Date.now() - (r.updatedAt || r.createdAt || 0) < STALE_PEN_MS) continue;
+    if (pen && pen.id===r.id && !$("v-live").hidden) continue;
+    if (ob.pens[r.id] && ob.pens[r.id].status!=="live") continue;
+    if ((r.pitches||[]).length){
+      const body = Object.assign({}, r, {status:"done", updatedAt: Date.now()}); body.summary = penSummary(body);
+      ob.pens[r.id] = body; serverPens = serverPens.map(x=>x.id===r.id ? body : x); changed = true;
+    } else if (isCoach && !ob.del.includes(r.id)){
+      delete ob.pens[r.id]; ob.del.push(r.id); serverPens = serverPens.filter(x=>x.id!==r.id); changed = true;
+    }
+  }
+  if (changed){ saveOutbox(ob); flush(); }
+}
 // ---------- storage: Supabase, with an outbox so pens survive no signal ----------
 const SB_URL = "https://icczlruovqfhqllnkohh.supabase.co";
 const SB_KEY = "sb_publishable_wcCYY8iA-1odDWGP2MxgIw_t9DEyy1X";
@@ -2157,7 +2176,7 @@ async function loadAll(){
   const since = new Date(weekDates(-2).Mon+"T00:00:00");
   // games and hitting for the whole season (from 1 July): the goal numbers are season numbers
   const t0 = new Date(), season = (t0.getMonth()>=6 ? t0.getFullYear() : t0.getFullYear()-1)+"-07-01";
-  const [p, a, c, g, h, sp, pn] = await Promise.all([
+  const [p, a, c, g, h, sp, pn, lp] = await Promise.all([
     sb.from("pens").select("data").order("created_at",{ascending:false}).limit(60),
     sb.from("athletes").select("id,data").limit(500),
     sb.from("checkins").select("data").gte("day", localDate(since)).limit(2000),
@@ -2166,14 +2185,17 @@ async function loadAll(){
     // every finished sprint Day 1, older ones too: they set which week of the sprint program is next
     sb.from("checkins").select("data").eq("data->>sprint", "d1").limit(2000),
     // pain on an individual program day, older ones too: they set where the program is up to
-    sb.from("checkins").select("data").eq("data->>pain", "true").limit(2000)]);
-  [p, a, c, g, h, sp, pn].forEach(r=>{ if (!r.error) r.data = clean(r.data); });
+    sb.from("checkins").select("data").eq("data->>pain", "true").limit(2000),
+    // bullpens still marked in progress, older ones too: they get closed below
+    sb.from("pens").select("data").eq("data->>status", "live").limit(200)]);
+  [p, a, c, g, h, sp, pn, lp].forEach(r=>{ if (!r.error) r.data = clean(r.data); });
   if (!p.error){ serverPens = p.data.map(r=>r.data); lsSet("bqpen.cache", serverPens); }
   if (!a.error){ athleteDocs = {}; a.data.forEach(r=>{ athleteDocs[r.id] = r.data; }); lsSet("bqpen.athletes", athleteDocs); }
   if (!c.error){ checkinDocs = {}; c.data.concat(sp.error ? [] : sp.data, pn.error ? [] : pn.data).forEach(r=>{ checkinDocs[r.data.id] = r.data; }); lsSet("bqpen.checkins", checkinDocs); }
   if (!g.error){ gameDocs = {}; g.data.forEach(r=>{ gameDocs[r.data.id] = r.data; }); lsSet("bqpen.games", gameDocs); }
   if (!h.error){ h.data.forEach(r=>{ hitDocs[r.data.id] = r.data; }); lsSet("bqpen.hits", hitDocs); hitSeasonFor = null; }
   if (role==="player"){ const j = await sb.from("players").select("athlete_slug,added_at"); if (!j.error) setJoinDates(j.data); }
+  if (!lp.error) closeStalePens(lp.data.map(r=>r.data));
   rebuildHist(); paintArsenal(); if (role==="player") applyRole(); else renderWeek();
   renderHit();
   bzBackfill(Object.values(gameDocs), Object.values(hitDocs));
