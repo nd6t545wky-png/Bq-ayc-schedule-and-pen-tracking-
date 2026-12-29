@@ -15,7 +15,7 @@ const HIT = ["1B", "2B", "3B", "HR", "BH"];
 type PA = Record<string, any>;
 const hard = (p: PA) => p.hh != null ? +p.hh : p.qual && !["BB", "HBP", "KS", "KL", "K", "XPA"].includes(p.res) ? (p.qual === "H" ? 1 : 0) : null;
 const sitDone = (p: PA) => p.res === "SF" || p.res === "SH" || p.adv || p.r3 || p.hnr;
-const qab = (p: PA) => HIT.includes(p.res) || ["BB", "HBP", "SF", "SH"].includes(p.res) || hard(p) === 1 || p.rbi > 0 || p.r3 || p.adv || p.hnr || p.p7;
+const qab = (p: PA) => HIT.includes(p.res) || ["BB", "HBP", "SF", "SH"].includes(p.res) || hard(p) === 1 || p.rbi > 0 || p.r3 || p.adv || p.hnr || p.p8 || p.p7;   // 8+ pitches (7+ on at-bats from before the 8-pitch rule)
 function weekGoals(games: PA[], hits: PA[]) {
   const sum = (k: string, d: string) => games.reduce((t, g) => g[k] != null && g[k] !== "" && +g[d] ? [t[0] + +g[k], t[1] + +g[d]] : t, [0, 0]);
   const pas: PA[] = hits.flatMap((h) => h.pas || []), rated = pas.filter((p) => hard(p) != null), sit = pas.filter((p) => sitDone(p) || p.sitx);
