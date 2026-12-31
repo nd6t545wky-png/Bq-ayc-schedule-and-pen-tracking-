@@ -50,7 +50,7 @@ self.addEventListener("fetch", e => {
 // Reminders sent by the push-reminders function (arm check-in, log your game)
 self.addEventListener("push", e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) { m = {body: e.data && e.data.text()}; }
-  e.waitUntil(self.registration.showNotification(m.title || "BQ Weekly", {
+  e.waitUntil(self.registration.showNotification(m.title || "Diamond Log", {
     body: m.body || "", tag: m.tag || "bq", data: m.open || null, icon: "./icons/icon-192.png", badge: "./icons/icon-192.png"}));
 });
 self.addEventListener("notificationclick", e => {

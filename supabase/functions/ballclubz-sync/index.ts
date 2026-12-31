@@ -22,7 +22,7 @@ const txt = (h: string) => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").repl
 const num = (s: string | undefined) => { const n = parseFloat(s ?? ""); return Number.isFinite(n) ? n : 0; };
 
 async function get(path: string): Promise<string> {
-  const r = await fetch(path.startsWith("https://") ? path : BASE + path, {headers: {"User-Agent": "BQ-Weekly-sync"}});
+  const r = await fetch(path.startsWith("https://") ? path : BASE + path, {headers: {"User-Agent": "Diamond-Log-sync"}});
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   const t = await r.text();
   if (t.length > 2_000_000) throw new Error(`${path}: too big`);
