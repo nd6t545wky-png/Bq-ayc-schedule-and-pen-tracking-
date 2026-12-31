@@ -384,3 +384,33 @@ button.primary{box-shadow:none}
 .sbar i{border-radius:8px 8px 0 0}
 .scol.now .sbar{box-shadow:none}
 .scol.now .sd,.scol.now .sn{color:var(--gold)}
+
+/* ---------- motion, second pass: things move the way they would by hand. All of it is off under Reduce Motion
+   (the classes below are only added when motion is allowed, and the media query covers the rest). ---------- */
+@media (prefers-reduced-motion:no-preference){
+  /* opening a tab: rows arrive one after another, not all at once */
+  body.entering section.wrap:not([hidden]) :is(.days>.day,.rings>.ring,.palist>.prow,.scols>.scol){animation:enter .38s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,9)*34ms)}
+  :is(.days,.rings,.palist,.scols)>:nth-child(1){--i:0}:is(.days,.rings,.palist,.scols)>:nth-child(2){--i:1}
+  :is(.days,.rings,.palist,.scols)>:nth-child(3){--i:2}:is(.days,.rings,.palist,.scols)>:nth-child(4){--i:3}
+  :is(.days,.rings,.palist,.scols)>:nth-child(5){--i:4}:is(.days,.rings,.palist,.scols)>:nth-child(6){--i:5}
+  :is(.days,.rings,.palist,.scols)>:nth-child(7){--i:6}:is(.days,.rings,.palist,.scols)>:nth-child(8){--i:7}
+  /* the tab you switch to: its icon sharpens out of a blur as it swaps in */
+  .tabs button.on svg{animation:iconin .34s cubic-bezier(.2,.8,.2,1)}
+  /* single-choice tracks: one thumb slides across, overshooting slightly (squash and stretch) */
+  .seg.thumbed{position:relative;isolation:isolate}
+  .seg.thumbed::before{content:"";position:absolute;left:0;top:0;width:var(--tw);height:var(--th);transform:translate(var(--tx),var(--ty));
+    background:var(--thumb-on);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.35);z-index:-1;pointer-events:none;
+    transition:var(--tt,transform .36s cubic-bezier(.3,1.35,.45,1),width .36s cubic-bezier(.3,1.35,.45,1),height .2s ease)}
+  .seg.thumbed>button,.seg.thumbed>button.on{background:transparent;box-shadow:none}
+  /* tapped capsules squash, then spring back a little past full size */
+  button.pop{animation:pop .38s cubic-bezier(.3,1.4,.5,1)}
+  /* the live pen's pitch count rolls up into place */
+  .pnum.roll{animation:roll .32s cubic-bezier(.2,.8,.2,1)}
+  /* "Not a QAB yet" blurs into "QAB ✓" */
+  .morph{animation:morph .34s ease-out}
+}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes iconin{from{opacity:.35;filter:blur(3px);transform:scale(.7)}to{opacity:1;filter:none;transform:none}}
+@keyframes pop{0%{transform:scale(.9,.94)}55%{transform:scale(1.05,1.03)}100%{transform:none}}
+@keyframes roll{from{opacity:0;filter:blur(2px);transform:translateY(.45em)}to{opacity:1;filter:none;transform:none}}
+@keyframes morph{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
