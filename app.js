@@ -713,6 +713,7 @@ function renderHit(){
       <div class="gnote" style="margin-top:8px">${(w=>w.length ? `<span class="qab">QAB ✓</span>${esc(w.join(", "))}` : `<span class="qab no">Not a QAB yet</span>`)(qabWhy(d))}</div></div>` : ""}
     <div class="notice" id="h-msg" hidden></div>
     <button class="primary" id="h-save" ${d.res?"":"disabled"}>Save at-bat</button>`;
+  morphIn($("h-entry").querySelector(".gnote:has(.qab)"), "h-qab");
   // season
   const all = athleteHits(ath), seasonPas = all.flatMap(h=>h.pas||[]), t = hitStats(seasonPas);
   const tiles = [["QAB %",pctFmt(t.qabp)],["Hard-hit %",pctFmt(t.hardp)],["Situational %",pctFmt(t.sitp)],["AVG",avgFmt(t.avg)],["OBP",avgFmt(t.obp)],["SLG",avgFmt(t.slg)],["OPS",avgFmt(t.ops)],["PA",t.pa],["K%",pctFmt(t.kp)],["BB%",pctFmt(t.bbp)]];
@@ -1152,6 +1153,7 @@ function renderRings(ath, el, src){
   el.hidden = !show; if (!show) return;
   const d = ringsData(ath, src); el.style.setProperty("--n", d.length>4 && d.length%3===0 ? 3 : Math.min(d.length, 4));   // rows of 3 or 4, a short last row centred
   el.innerHTML = d.map(r=>`<div class="ring">${ringSvg(r.v, r.max, esc(String(r.txt)), r.col)}<div class="nm">${r.nm}${r.trend||""}</div><div class="sub">${esc(r.sub)}</div></div>`).join("");
+  sweepRings(el, ath);
 }
 function renderWeek(){
   $("w-age").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v===setup.age));
@@ -1347,6 +1349,7 @@ $("w-days").addEventListener("click", e=>{
 let tab = "sched";
 function setTab(t){
   if (locked() && t!=="acct") t = "acct";
+  if (t!==tab) staggerIn();
   tab = t;
   $("tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
   $("v-sched").hidden = t!=="sched"; $("v-hit").hidden = t!=="hit"; $("v-acct").hidden = t!=="acct"; $("v-prof").hidden = true; profMine = false;
@@ -1585,7 +1588,7 @@ function renderLive(){
   $("l-pen").textContent = pen.penName;
   $("l-prog").style.width = Math.min(100, 100*i/tot)+"%";
   const done = i>=tot || (def.mode==="counts" && pen.hitters.length>=def.hitters && !!curHitter().result);
-  $("l-num").innerHTML = Math.min(i+1,tot)+"<small>/"+tot+"</small>";
+  $("l-num").innerHTML = Math.min(i+1,tot)+"<small>/"+tot+"</small>"; rollIn($("l-num"), i);
   const last = pen.pitches[i-1];
   let ring = null, hint = "Tap where the pitch finished";
   $("l-pick").hidden = true; $("l-count").hidden = true; $("l-outcome").hidden = true; $("l-ttp").hidden = true;
@@ -2823,5 +2826,72 @@ function renderHist(){
   }).join("");
 }
 $("hist").addEventListener("click", e=>{ const b=e.target.closest("button[data-i]"); if(!b) return; openSummary(JSON.parse(JSON.stringify(histDocs[+b.dataset.i]))); });
+
+// ---------- motion: each one plays only when something actually changed, and none play for anyone whose phone
+// asks for less motion (Settings > Accessibility > Motion > Reduce Motion) ----------
+function MOTION(){ return !matchMedia("(prefers-reduced-motion: reduce)").matches; }
+// opening a tab: its rows arrive one after another (CSS staggers them while the page has .entering)
+function staggerIn(){
+  if (!MOTION()) return;
+  document.body.classList.remove("entering"); void document.body.offsetWidth; document.body.classList.add("entering");
+  clearTimeout(staggerIn.t); staggerIn.t = setTimeout(()=>document.body.classList.remove("entering"), 900);
+}
+// score rings: the arc sweeps from where it was and the number rolls up to its new value, like an odometer
+const ringsSeen = {};
+function sweepRings(el, who){
+  if (!MOTION()) return;
+  el.querySelectorAll(".ring").forEach((r, i)=>{
+    const key = el.id+"|"+who+"|"+i, arc = r.querySelector(".arc"), num = r.querySelector(".num");
+    const txt = num ? num.textContent : "", to = arc ? +arc.getAttribute("stroke-dashoffset") : null, prev = ringsSeen[key];
+    ringsSeen[key] = {txt, off: to};
+    if (prev && prev.txt===txt) return;                 // same value as last time: no replay on every re-render
+    if (arc){ arc.style.transition = "none"; arc.style.strokeDashoffset = prev && prev.off!=null ? prev.off : arc.getAttribute("stroke-dasharray");
+      arc.getBoundingClientRect(); arc.style.transition = ""; requestAnimationFrame(()=>{ arc.style.strokeDashoffset = to; }); }
+    const m = txt.match(/^(\d+(?:\.\d+)?)(.*)$/);
+    if (num && m){
+      const end = +m[1], dec = (m[1].split(".")[1]||"").length, pm = prev && prev.txt.match(/^(\d+(?:\.\d+)?)/), start = pm ? +pm[1] : 0, t0 = performance.now();
+      const step = now=>{ const k = Math.min(1, (now-t0)/650), e = 1 - Math.pow(1-k, 3);
+        num.textContent = (start + (end-start)*e).toFixed(dec) + m[2]; if (k<1 && num.isConnected) requestAnimationFrame(step); };
+      num.textContent = start.toFixed(dec) + m[2]; requestAnimationFrame(step);
+    }
+  });
+}
+// a number that changes (the live pen's pitch count) rolls up into place
+function rollIn(el, v){
+  if (el._v!==undefined && el._v!==v && MOTION()){ el.classList.remove("roll"); void el.offsetWidth; el.classList.add("roll"); }
+  el._v = v;
+}
+// text that changes meaning (Not a QAB yet → QAB ✓) blurs from the old words into the new ones
+const morphSeen = {};
+function morphIn(el, key){
+  const t = el ? el.textContent : null;
+  if (el && morphSeen[key]!=null && morphSeen[key]!==t && MOTION()) el.classList.add("morph");
+  morphSeen[key] = t;
+}
+// single-choice tracks: one thumb that slides to the tapped choice, overshooting a touch before it settles
+function paintThumbs(){
+  paintThumbs.q = 0;
+  document.querySelectorAll(".seg").forEach(seg=>{
+    const on = seg.querySelector(":scope>button.on");
+    if (!MOTION() || !on || !seg.offsetParent){ if (seg.classList.contains("thumbed")) seg.classList.remove("thumbed"); return; }
+    const fresh = !seg.classList.contains("thumbed"), st = seg.style;
+    if (fresh){ st.setProperty("--tt", "none"); seg.classList.add("thumbed"); }   // positioned first, so offsets are measured inside the track
+    st.setProperty("--tx", on.offsetLeft+"px"); st.setProperty("--ty", on.offsetTop+"px");
+    st.setProperty("--tw", on.offsetWidth+"px"); st.setProperty("--th", on.offsetHeight+"px");
+    if (fresh) requestAnimationFrame(()=>requestAnimationFrame(()=>st.removeProperty("--tt")));
+  });
+}
+function queueThumbs(){ if (!paintThumbs.q) paintThumbs.q = requestAnimationFrame(paintThumbs); }
+new MutationObserver(queueThumbs).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["class","hidden"]});
+addEventListener("resize", queueThumbs);
+// multi-choice capsules (pitch mix, QAB taps, results): the one you tap squashes and springs back. The list is
+// usually redrawn by the tap, so find the new button by the same data attributes.
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".checklist button,.hres button,.scale button,.toggles button");
+  if (!b || !MOTION()) return;
+  const sel = "button" + [...b.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  const nb = b.isConnected ? b : (sel!=="button" ? document.querySelector(sel) : null);
+  if (nb){ nb.classList.remove("pop"); void nb.offsetWidth; nb.classList.add("pop"); }
+});
 
 })();
