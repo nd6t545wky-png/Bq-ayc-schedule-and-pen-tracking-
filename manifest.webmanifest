@@ -1,12 +1,12 @@
 {
-  "name": "BQ Weekly Schedule and Tracking",
-  "short_name": "BQ Weekly",
+  "name": "Diamond Log",
+  "short_name": "Diamond Log",
   "description": "Throwing week, bullpens, games and hitting",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f4f1f3",
+  "background_color": "#141113",
   "theme_color": "#4e1829",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},

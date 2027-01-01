@@ -22,7 +22,7 @@ const txt = (h: string) => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").repl
 const num = (s: string | undefined) => { const n = parseFloat(s ?? ""); return Number.isFinite(n) ? n : 0; };
 
 async function get(path: string): Promise<string> {
-  const r = await fetch(path.startsWith("https://") ? path : BASE + path, {headers: {"User-Agent": "BQ-Weekly-sync"}});
+  const r = await fetch(path.startsWith("https://") ? path : BASE + path, {headers: {"User-Agent": "Diamond-Log-sync"}});
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   const t = await r.text();
   if (t.length > 2_000_000) throw new Error(`${path}: too big`);
@@ -208,8 +208,8 @@ Deno.serve(async (req) => {
     const { data: subs } = await db.from("push_subs").select("endpoint,sub,athlete_slug").in("athlete_slug", [...fresh.keys()]);
     for (const sub of subs || []) {
       const f = fresh.get(sub.athlete_slug)!, vs = f.opp ? ` vs ${f.opp}` : "";
-      const body = f.hit ? `Your game${vs} has been imported. Add your notes and mark your hard hit balls.` : `Your game${vs} has been imported. Add your notes.`;
-      try { await webpush.sendNotification(sub.sub, JSON.stringify({title: "BQ Weekly", body, tag: "import", open: f.hit ? {hit: f.hit} : {game: f.game}}), {TTL: 24*3600}); notified++; }
+      const body = f.hit ? `Your game${vs} is in the app. Mark your hard hit balls and add your notes.` : `Your game${vs} is in the app. Add your notes.`;
+      try { await webpush.sendNotification(sub.sub, JSON.stringify({title: f.hit ? "Game imported: mark your hard hits" : "Game imported: add your notes", body, tag: "import", open: f.hit ? {hit: f.hit} : {game: f.game}}), {TTL: 24*3600}); notified++; }
       catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await db.rpc("drop_push_sub", {p_endpoint: sub.endpoint}); }
     }
   }

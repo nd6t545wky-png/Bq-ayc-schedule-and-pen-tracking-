@@ -6,8 +6,9 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const MSG: Record<string, {title: string; body: string}> = {
-  arm: {title: "BQ Weekly", body: "Complete arm check-in and check schedule"},
-  game: {title: "BQ Weekly", body: "Reminder to log your game"},
+  // the words that matter go first: the phone already shows the app's name above the title
+  arm: {title: "Arm check-in", body: "How does your arm feel today? Your schedule for today is in the app."},
+  game: {title: "Log your game", body: "Today's game isn't logged yet."},
 };
 // the same goals as the app's score rings (index.html: GOALS, qabWhy, sitDone, hardOf)
 const pct = (a: number, b: number) => b ? Math.round(100 * a / b) : null;
@@ -51,7 +52,7 @@ Deno.serve(async (req) => {
       const goals = weekGoals((g.data || []).map((r) => r.data), (h.data || []).map((r) => r.data));
       if (!goals.length) continue;   // nothing logged this week: no message
       const met = goals.filter(([, v, t]) => v >= t);
-      await send(s, {title: "BQ Weekly", body: `This week: ${met.length} of ${goals.length} goals met. ` + goals.map(([n, v, t]) => `${n} ${v}${v >= t ? " ✓" : ""}`).join(", ")});
+      await send(s, {title: `${met.length} of ${goals.length} goals met this week`, body: goals.map(([n, v, t]) => `${n} ${v}${v >= t ? " ✓" : ""}`).join(", ")});
     }
     return new Response(JSON.stringify({kind, sent, gone}), {headers: {"Content-Type": "application/json"}});
   }
