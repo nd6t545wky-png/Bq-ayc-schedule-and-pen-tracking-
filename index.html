@@ -137,7 +137,7 @@
       </div>
       <div><div class="label">Pen</div>
         <div class="checklist" id="f-fw">
-          <button data-v="base">Base sequence</button><button data-v="control">Full control</button><button data-v="cmd">Command</button><button data-v="tun">Tunneling</button><button data-v="des">Pitch design</button><button data-v="custom">Custom</button>
+          <button data-v="base">Base sequence</button><button data-v="control">Full control</button><button data-v="cmd">Command</button><button data-v="tun">Tunneling</button><button data-v="des">Pitch design</button><button data-v="light">Light (15)</button><button data-v="custom">Custom</button>
         </div>
       </div>
       <div id="lvl-wrap"><div class="label">Level</div><div class="seg" id="f-lvl"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div></div>
@@ -147,6 +147,20 @@
       <div class="notice" id="setup-err" hidden></div>
       <button class="primary" id="start">Start pen</button>
       <div class="hint">Every pitch saves as you throw, even with no signal.</div>
+    </div>
+    <div class="card">
+      <details class="sect" id="q-wrap"><summary><div class="label" style="margin:0">Already thrown? Quick log</div></summary>
+        <div class="pen-desc">For a pen thrown without the app. It counts in pitch totals, but not in location, command or pitch-type stats.</div>
+        <div class="gform">
+          <label>Date<input id="q-date" type="date"></label>
+          <label>Total pitches<input id="q-n" type="number" min="1" max="150" step="1" inputmode="numeric"></label>
+          <label>Strikes (optional)<input id="q-s" type="number" min="0" step="1" inputmode="numeric"></label>
+        </div>
+        <div class="label">Arm after the pen <span>· how does your arm feel?</span></div><div id="q-arm"></div>
+        <div class="notice" id="q-err" hidden></div>
+        <div class="pen-desc" id="q-ok" hidden></div>
+        <button class="small primary" id="q-save">Save quick log</button>
+      </details>
     </div>
     <div class="card" id="velo-card" hidden></div>
     <div class="card">
