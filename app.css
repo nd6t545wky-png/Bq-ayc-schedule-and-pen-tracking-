@@ -62,7 +62,7 @@ button:disabled{opacity:.35;cursor:default}
 .tabs.mini{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
 .tabs.mini button{min-height:40px;padding:4px 2px;gap:0}
 .tabs.mini button span{max-height:0;opacity:0}
-@media (prefers-reduced-motion:no-preference){.tabs,.tabs button{transition:padding .2s ease,min-height .2s ease,gap .2s ease,background .15s ease}.tabs button span{transition:max-height .2s ease,opacity .15s ease}}
+@media (prefers-reduced-motion:no-preference){.tabs,.tabs button{transition:padding var(--duration-fast) var(--ease-smooth-out),min-height var(--duration-fast) var(--ease-smooth-out),gap var(--duration-fast) var(--ease-smooth-out),background .15s ease}.tabs button span{transition:max-height var(--duration-fast) var(--ease-smooth-out),opacity .15s ease}}
 .pen-desc{font-size:15px;color:var(--muted)}
 .hist{display:flex;flex-direction:column;margin:0 -16px}
 .hist button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;border-radius:0;background:transparent;color:var(--ink);padding:11px 16px;position:relative}
@@ -205,7 +205,7 @@ tr.pfdetail td{white-space:normal;text-align:left;padding:4px 0 10px}
 /* days other than today show just their header until tapped */
 .day [data-dtoggle]{cursor:pointer}
 .day.closed>:not(.dayhead):not(.dtype){display:none}
-.dtype .caret{margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.dtype .caret{margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--duration-fast) var(--ease-smooth-out)}
 .day:not(.closed) .dtype .caret{transform:rotate(-135deg) translate(-2px,-2px)}
 .int{font-family:var(--display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .tag{font-size:13px;font-weight:500;padding:3px 10px;border-radius:99px;background:var(--fill);color:var(--muted)}
@@ -229,7 +229,7 @@ table.log tr.sub td{color:var(--muted);font-size:14px;padding-top:0}
 table.log td.flag{color:var(--miss);font-weight:700}
 details.sect>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 details.sect>summary::-webkit-details-marker{display:none}
-details.sect>summary::after{content:"›";font-size:22px;color:var(--muted);transition:transform .15s}
+details.sect>summary::after{content:"›";font-size:22px;color:var(--muted);transition:transform var(--duration-fast) var(--ease-smooth-out)}
 details.sect[open]>summary::after{transform:rotate(90deg)}
 details.plist{font-size:15px;border-top:.5px solid var(--line);padding-top:8px}
 details.plist summary{cursor:pointer;color:var(--maroon);list-style:none}
@@ -240,7 +240,7 @@ details.plist ol{margin:6px 0 0;padding-left:20px}
 details.plist li{margin:3px 0}
 details.plist .dose{color:var(--muted)}
 @media (max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pnum{font-size:34px}}
-@media (prefers-reduced-motion:no-preference){.prog i{transition:width .25s ease}.seg button,.tabs button{transition:background .15s ease}}
+@media (prefers-reduced-motion:no-preference){.prog i{transition:width .25s var(--ease-smooth-out)}.seg button,.tabs button{transition:background .15s ease}}
 
 /* ---- Look (after Dylan's reference screenshots): clean, rounded quiet tiles, one type family (Barlow; Barlow Condensed for headings, labels and numbers), a floating
    pill tab bar, in BQ colours: deep maroon throughout, gold for what's selected. ---- */
@@ -290,7 +290,7 @@ button[data-pain].on{background:color-mix(in srgb,var(--miss) 18%,transparent);c
 .armchart{width:100%;height:auto;display:block;margin:4px 0}
 .ring .trend{font-size:11px;margin-left:4px;font-weight:600}.ring .trend.up{color:var(--hit)}.ring .trend.down{color:var(--miss)}
 .ring .sub{font-size:12px;color:var(--muted);line-height:1.2}
-@media (prefers-reduced-motion:no-preference){.ring .arc{transition:stroke-dashoffset .6s ease}}
+@media (prefers-reduced-motion:no-preference){.ring .arc{transition:stroke-dashoffset var(--duration-very-slow) var(--ease-smooth-out)}}
 
 .pacts{display:flex;align-items:center;gap:8px;flex:none}.hhseg{display:inline-flex}.hhseg button{min-width:40px;padding:6px 8px}.bztodo{color:var(--gold);padding:10px 16px}
 /* live pen: nothing floats over the strike zone, and on short phones the zone fits on screen */
@@ -319,21 +319,26 @@ body:has(#v-live:not([hidden])) .tabs,body:has(#v-live:not([hidden])) header.top
 #w-ctl:has(> details.wmore:only-of-type){gap:0}
 .wmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--muted);min-height:28px}
 .wmore>summary::-webkit-details-marker{display:none}
-.wmore>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.wmore>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform var(--duration-fast) var(--ease-smooth-out)}
 .wmore[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
 .wmore-in{display:flex;flex-direction:column;gap:12px;padding-top:12px}
 
+/* ---------- motion tokens (the transitions.dev scale): every duration, curve and distance below uses one of
+   these, so timing stays consistent and can be tuned in one place ---------- */
+:root{--duration-stagger:40ms;--duration-quick:150ms;--duration-fast:250ms;--duration-very-slow:500ms;
+  --ease-smooth-out:cubic-bezier(0.22,1,0.36,1);--ease-in-out:ease-in-out;--ease-bounce:cubic-bezier(0.34,1.36,0.64,1);
+  --distance-micro:4px;--distance-base:8px;--blur-small:2px}
 /* ---------- motion: quiet, quick, and off for anyone who asks for less ---------- */
 html{-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:no-preference){
   button,.seg button,.checklist button,.tag{transition:background-color .15s ease,color .15s ease,border-color .15s ease,transform .12s ease,opacity .15s ease}
   button:active:not(:disabled){transform:scale(.97);opacity:1}
   .tabs button:active{transform:none}
-  section.wrap:not([hidden]){animation:viewin .22s ease-out}
-  .day.opening>:not(.dayhead):not(.dtype),.wmore[open]>.wmore-in{animation:rise .22s ease-out}
-  .sbar i{transition:height .35s cubic-bezier(.2,.8,.2,1)}
+  section.wrap:not([hidden]){animation:viewin var(--duration-fast) var(--ease-smooth-out)}
+  .day.opening>:not(.dayhead):not(.dtype),.wmore[open]>.wmore-in{animation:rise var(--duration-fast) var(--ease-smooth-out)}
+  .sbar i{transition:height .35s var(--ease-smooth-out)}
 }
-@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes viewin{from{opacity:0;transform:translateY(var(--distance-base))}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
 /* ---------- colour: maroon and gold carry the meaning, one white for text ----------
@@ -389,28 +394,28 @@ button.primary{box-shadow:none}
    (the classes below are only added when motion is allowed, and the media query covers the rest). ---------- */
 @media (prefers-reduced-motion:no-preference){
   /* opening a tab: rows arrive one after another, not all at once */
-  body.entering section.wrap:not([hidden]) :is(.days>.day,.rings>.ring,.palist>.prow,.scols>.scol){animation:enter .38s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,9)*34ms)}
+  body.entering section.wrap:not([hidden]) :is(.days>.day,.rings>.ring,.palist>.prow,.scols>.scol){animation:enter var(--duration-fast) var(--ease-smooth-out) backwards;animation-delay:calc(var(--i,7)*var(--duration-stagger))}
   :is(.days,.rings,.palist,.scols)>:nth-child(1){--i:0}:is(.days,.rings,.palist,.scols)>:nth-child(2){--i:1}
   :is(.days,.rings,.palist,.scols)>:nth-child(3){--i:2}:is(.days,.rings,.palist,.scols)>:nth-child(4){--i:3}
   :is(.days,.rings,.palist,.scols)>:nth-child(5){--i:4}:is(.days,.rings,.palist,.scols)>:nth-child(6){--i:5}
   :is(.days,.rings,.palist,.scols)>:nth-child(7){--i:6}:is(.days,.rings,.palist,.scols)>:nth-child(8){--i:7}
   /* the tab you switch to: its icon sharpens out of a blur as it swaps in */
-  .tabs button.on svg{animation:iconin .34s cubic-bezier(.2,.8,.2,1)}
+  .tabs button.on svg{animation:iconin var(--duration-fast) var(--ease-in-out)}
   /* single-choice tracks: one thumb slides across, overshooting slightly (squash and stretch) */
   .seg.thumbed{position:relative;isolation:isolate}
   .seg.thumbed::before{content:"";position:absolute;left:0;top:0;width:var(--tw);height:var(--th);transform:translate(var(--tx),var(--ty));
     background:var(--thumb-on);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.35);z-index:-1;pointer-events:none;
-    transition:var(--tt,transform .36s cubic-bezier(.3,1.35,.45,1),width .36s cubic-bezier(.3,1.35,.45,1),height .2s ease)}
+    transition:var(--tt,transform var(--duration-fast) var(--ease-bounce),width var(--duration-fast) var(--ease-bounce),height var(--duration-quick) var(--ease-smooth-out))}
   .seg.thumbed>button,.seg.thumbed>button.on{background:transparent;box-shadow:none}
   /* tapped capsules squash, then spring back a little past full size */
-  button.pop{animation:pop .38s cubic-bezier(.3,1.4,.5,1)}
+  button.pop{animation:pop var(--duration-fast) var(--ease-bounce)}
   /* the live pen's pitch count rolls up into place */
-  .pnum.roll{animation:roll .32s cubic-bezier(.2,.8,.2,1)}
+  .pnum.roll{animation:roll .32s var(--ease-smooth-out)}
   /* "Not a QAB yet" blurs into "QAB ✓" */
-  .morph{animation:morph .34s ease-out}
+  .morph{animation:morph var(--duration-quick) var(--ease-in-out)}
 }
-@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes iconin{from{opacity:.35;filter:blur(3px);transform:scale(.7)}to{opacity:1;filter:none;transform:none}}
-@keyframes pop{0%{transform:scale(.9,.94)}55%{transform:scale(1.05,1.03)}100%{transform:none}}
-@keyframes roll{from{opacity:0;filter:blur(2px);transform:translateY(.45em)}to{opacity:1;filter:none;transform:none}}
-@keyframes morph{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+@keyframes enter{from{opacity:0;transform:translateY(var(--distance-base))}to{opacity:1;transform:none}}
+@keyframes iconin{from{opacity:.35;filter:blur(var(--blur-small));transform:scale(.7)}to{opacity:1;filter:none;transform:none}}
+@keyframes pop{0%{transform:scale(.95,.97)}55%{transform:scale(1.03,1.02)}100%{transform:none}}
+@keyframes roll{from{opacity:0;filter:blur(var(--blur-small));transform:translateY(.45em)}to{opacity:1;filter:none;transform:none}}
+@keyframes morph{from{opacity:0;filter:blur(var(--blur-small));transform:translateY(var(--distance-micro))}to{opacity:1;filter:none}}
