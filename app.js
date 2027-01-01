@@ -75,6 +75,7 @@ const DESC = {
  des4:"16 pairs mixing the design pitch with the FB and other offspeed through the gate. Target: 60%+ of pairs fully executed.",
  des5:"Simulated hitters with situation cards. Design pitch 30%+ of the pen and used to put a hitter away. Target: win 6 of 8.",
  custom:"Blank pen: pick the pitch and intended zone before each pitch. Up to 35 pitches, no target.",
+ light:"Light pen: 15 pitches at 70-80%. Pick the pitch and intended zone before each pitch. No target.",
 };
 
 function penDef(fw, lvl){
@@ -82,6 +83,8 @@ function penDef(fw, lvl){
     return {key:"base"+l, name:"Base sequence"+(l>1 ? " +"+(l-1)+" set"+(l>2?"s":"") : ""), mode:"plan", plan:baseSeq(l+1)}; }
   if (fw==="control") return {key:"control",name:"Full control pen",mode:"plan",plan:CONTROL};
   if (fw==="custom") return {key:"custom",name:"Custom pen",mode:"called",max:35};
+  if (fw==="light") return {key:"light",name:"Light pen",mode:"called",max:15};
+  if (fw==="quick") return {key:"quick",name:"Quick log",mode:"quick",max:0};
   const k = fw+lvl, nm = {cmd:"Command",tun:"Tunneling",des:"Pitch design"}[fw]+" L"+lvl+" - "+LV[fw][lvl-1];
   const plans = {cmd1,cmd2,cmd3,tun1,tun2,tun3,des1,des2,des3,des4};
   if (plans[k]) return {key:k,name:nm,mode:"plan",plan:plans[k]};
@@ -836,7 +839,7 @@ $("w-strip").addEventListener("click", e=>{
 });
 function toggleGameDay(athlete, date){
   const g = athleteGames(athlete)[date];
-  if (!g){ saveGame({id: checkinId(athlete, date), athlete: athlete.trim(), date, pitched:false, updatedAt: Date.now()}); return; }
+  if (!g){ saveGame({id: checkinId(athlete, date), athlete: athlete.trim(), date, updatedAt: Date.now()}); return; }   // Pitched / Not used stays unpicked until tapped
   if (!canRemoveGame(date)) return;
   delete gameDocs[g.id];
   const ob = outbox(); delete ob.games[g.id]; if (!ob.gdel.includes(g.id)) ob.gdel.push(g.id); saveOutbox(ob); flush();
@@ -845,13 +848,12 @@ const hasStats = g => GAME_FIELDS.some(([k])=>g[k]!=null);
 
 // ---------- game logs ----------
 const GAME_FIELDS = [
-  ["ip","Innings","text","e.g. 4.2"],["pitches","Pitches"],["strikes","Strikes"],
-  ["bf","Batters faced"],["fps","1st-pitch strikes"],["c11","1-1 counts"],["c11w","1-1 counts won"],
-  ["r2k","Got to 2 strikes first"],["p2k","2-strike pitches"],["os2k","2-strike offspeed"],
-  ["k","Strikeouts (K)"],["bb","Walks (BB)"],["h","Hits"],["topVelo","Top velo (mph)"],
-  // under "More"
-  ["hbp","Hit by pitch",,,1],
-  ["r","Runs",,,1],["er","Earned runs",,,1],["hr","Home runs",,,1],["wp","Wild pitches",,,1],
+  ["pitches","Pitches"],["ip","Innings","text","e.g. 4.2"],["strikes","Strikes"],
+  // under "More stats"
+  ["bf","Batters faced",,,1],["fps","1st-pitch strikes",,,1],["c11","1-1 counts",,,1],["c11w","1-1 counts won",,,1],
+  ["r2k","Got to 2 strikes first",,,1],["p2k","2-strike pitches",,,1],["os2k","2-strike offspeed",,,1],
+  ["k","Strikeouts (K)",,,1],["bb","Walks (BB)",,,1],["h","Hits",,,1],["topVelo","Top velo (mph)",,,1],
+  ["hbp","Hit by pitch",,,1],["r","Runs",,,1],["er","Earned runs",,,1],["hr","Home runs",,,1],["wp","Wild pitches",,,1],
 ];
 // pitchers chase winning 70% of their 1-1 counts
 const C11_TARGET = 70, STRIKE_GOAL = 60, FPS_GOAL = 60, OS2K_GOAL = 60, QAB_GOAL = 60, HARD_GOAL = 50, SIT_GOAL = 60;   // BQ approach goals
@@ -891,7 +893,7 @@ function gameFormHtml(g){
   return `<div class="gform">
     <label class="wide">Opponent<input data-f="opp" maxlength="60" value="${esc(g.opp||"")}" placeholder="e.g. Brisbane North"></label>
     ${GAME_FIELDS.filter(f=>!f[4]).map(([k,l,type,ph])=>`<label>${l}<input data-f="${k}" ${type==="text"?'inputmode="decimal"':'type="number" min="0" step="1" inputmode="numeric"'} value="${g[k]??""}" ${ph?`placeholder="${ph}"`:""}></label>`).join("")}
-    <details class="gmore wide" ${GAME_FIELDS.some(f=>f[4] && g[f[0]]!=null) ? "open" : ""}><summary>More (runs, HR, HBP, wild pitches)</summary><div class="gform">
+    <details class="gmore wide" ${GAME_FIELDS.some(f=>f[4] && g[f[0]]!=null) ? "open" : ""}><summary>More stats</summary><div class="gform">
     ${GAME_FIELDS.filter(f=>f[4]).map(([k,l])=>`<label>${l}<input data-f="${k}" type="number" min="0" step="1" inputmode="numeric" value="${g[k]??""}"></label>`).join("")}</div></details>
     <label class="wide">Notes<input data-f="notes" maxlength="300" value="${esc(g.notes||"")}" placeholder="What worked, anything to follow up"></label>
   </div>
@@ -927,6 +929,7 @@ function readGameForm(box, athlete, date){
   if (out.fps!=null && out.bf!=null && out.fps>out.bf) return {err:"First-pitch strikes can't be more than batters faced."};
   if (out.c11w!=null && out.c11!=null && out.c11w>out.c11) return {err:"1-1 counts won can't be more than 1-1 counts."};
   if (out.c11!=null && out.bf!=null && out.c11>out.bf) return {err:"1-1 counts can't be more than batters faced."};
+  if (out.pitched==null && out.pitches > 0) out.pitched = true;   // a pitch count means they pitched
   out.updatedAt = Date.now();
   return {game: out};
 }
@@ -936,7 +939,7 @@ function saveGame(body){
   const ob = outbox(); ob.games[body.id] = body; ob.gdel = ob.gdel.filter(id=>id!==body.id); saveOutbox(ob); flush();
 }
 function renderTeamGames(dates){
-  const all = Object.values(Object.assign({}, gameDocs, outbox().games)).filter(g=>g && Object.values(dates).includes(g.date) && (g.pitched!==false || hasStats(g)) && inGroup(g.athlete))
+  const all = Object.values(Object.assign({}, gameDocs, outbox().games)).filter(g=>g && Object.values(dates).includes(g.date) && (g.pitched || hasStats(g)) && inGroup(g.athlete))
     .sort((a,b)=>byName(a.athlete, b.athlete) || a.date.localeCompare(b.date));
   const dayOf = d => (DAYS.find(([k])=>dates[k]===d)||["",""])[0];
   $("team-games").innerHTML = all.length ? `<div class="label" style="margin-top:6px">Games ${teamWeek?"last":"this"} week</div><div class="scroll"><table class="log team"><tr><th>Player</th><th>Day</th><th>IP</th><th>P</th><th>S%</th><th>K</th><th>BB</th><th>H</th><th>ER</th></tr>${all.map(g=>{
@@ -1038,7 +1041,8 @@ function armChartHtml(chk){
 }
 // Coaches' "Needs attention": what the logged data says is worth a conversation today
 //   arm score falling over the last 3 check-ins · pitched on short rest (Pitch Smart) · over the daily pitch max ·
-//   pain while throwing in the last 7 days · no arm check-in for 3 or more days
+//   pain while throwing in the last 7 days · no arm check-in for 3 or more days · a planned bullpen in the last 7 days
+//   with nothing logged · a game marked Pitched with no pitch count
 function needsAttention(names){
   const out = [], today = localDate(), ob = outbox(), dd = d => new Date(d+"T00:00:00").toLocaleDateString("en-AU",{weekday:"short", day:"numeric", month:"short"});
   const chk = Object.values(Object.assign({}, checkinDocs, ob.checkins)).filter(Boolean);
@@ -1051,6 +1055,11 @@ function needsAttention(names){
     // an account, joined 3+ days ago, and nothing logged for 3 days (players on a full day off still check in)
     if (playerNames.some(n=>slug(n)===s) && joinedOn(name) <= addDays(today,-3) && !(mine[0] && mine[0].date >= addDays(today,-2)))
       out.push(`${e}: no arm check-in ${mine[0] ? "since "+dd(mine[0].date) : "in the last 2 weeks"}`);
+    const age = athleteAge(name);
+    [-1, 0].forEach(off=>{ const p = weekPlan(name, age, off); if (!p.built) return;
+      penDates(name, p).filter(d=>d >= addDays(today,-7) && d < today && !penLogged(name, d)).forEach(d=>out.push(`${e}: no bullpen logged for ${dd(d)}`)); });
+    Object.values(athleteGames(name)).filter(g=>g.pitched===true && !(+g.pitches > 0) && g.date >= addDays(today,-7) && g.date < today)
+      .sort((a,b)=>a.date.localeCompare(b.date)).forEach(g=>out.push(`${e}: pitched ${dd(g.date)}, no pitch count logged`));
     const gs = Object.values(athleteGames(name)).filter(g=>g.pitched!==false && +g.pitches>0 && g.date >= addDays(today,-14)).sort((a,b)=>a.date.localeCompare(b.date));
     const max = PITCH_MAX[athleteAge(name)];
     gs.forEach((g,i)=>{
@@ -1155,35 +1164,51 @@ function renderRings(ath, el, src){
   el.innerHTML = d.map(r=>`<div class="ring">${ringSvg(r.v, r.max, esc(String(r.txt)), r.col)}<div class="nm">${r.nm}${r.trend||""}</div><div class="sub">${esc(r.sub)}</div></div>`).join("");
   sweepRings(el, ath);
 }
-function renderWeek(){
-  $("w-age").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v===setup.age));
-  const bq = BQ_DAYS[setup.age] || [];
-  const today = schedWeek ? "" : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()];
-  const ath = curAthlete(), start = joinedOn(ath);
-  const dates = weekDates(schedWeek), todayDate = localDate();
-  const built = usesGameWeeks(setup.age, dates.Mon);
+// One athlete's week: each day's type after their games, the BQ calendar, down days after pitching and the position
+// player swap. The schedule draws it; the reminders and the coaches' "Needs attention" read the pen days from it.
+function weekPlan(ath, age, off){
+  const dates = weekDates(off), built = usesGameWeeks(age, dates.Mon);
   const games = built && ath ? athleteGames(ath) : {};
-  // calendar play days count as games (not pitched until marked); off / travel days are fixed
+  // calendar play days count as games (not pitched until someone taps Pitched); off / travel days are fixed
   const calGame = {}, forced = {};
-  if (built) DAYS.forEach(([k])=>{ const t = calType(calEvent(setup.age, dates[k]));
-    if (t==="game"){ calGame[dates[k]] = true; if (!games[dates[k]]) games[dates[k]] = {date:dates[k], pitched:false, cal:true}; }
+  if (built) DAYS.forEach(([k])=>{ const t = calType(calEvent(age, dates[k]));
+    if (t==="game"){ calGame[dates[k]] = true; if (!games[dates[k]]) games[dates[k]] = {date:dates[k], cal:true}; }
     else if (t) forced[k] = t; });
-  const plan = built ? buildGameWeek(dates, games, setup.age, forced) : null;
-  const set = GAME_SETS.find(x=>x.k===weekKey) || GAME_SETS[0];
-  if (pitchKey!=="none" && !set.days.includes(pitchKey)) pitchKey = "none";
-  $("w-pitchwrap").hidden = built || set.days.length < 2;
-  $("w-pitch").innerHTML = set.days.map(d=>[d, d]).concat([["none","Didn't pitch"]])
-    .map(([v,l])=>`<button type="button" data-v="${v}" class="${pitchKey===v?'on':''}">${l}</button>`).join("");
-  const pattern = WEEKS.find(x=>x.k===weekPattern(set.k, pitchKey)) || WEEKS[1];
-  const w = built ? {d: plan.types} : {d: Object.assign({}, setup.age==="U16" ? u16Thursday(pattern.d) : setup.age==="U18" ? u18Wednesday(pattern.d) : pattern.d)};
-  const calMoved = built ? null : applyCal(w.d, dates, setup.age);
+  const plan = built ? buildGameWeek(dates, games, age, forced) : null;
+  const set = GAME_SETS.find(x=>x.k===weekKey) || GAME_SETS[0], pk = set.days.includes(pitchKey) ? pitchKey : "none";
+  const pattern = WEEKS.find(x=>x.k===weekPattern(set.k, pk)) || WEEKS[1];
+  const w = built ? {d: plan.types} : {d: Object.assign({}, age==="U16" ? u16Thursday(pattern.d) : age==="U18" ? u18Wednesday(pattern.d) : pattern.d)};
+  const calMoved = built ? null : applyCal(w.d, dates, age);
   const posOnly = isPosOnly(ath);
   if (posOnly) w.d = posWeek(w.d);
-  if (posOnly) $("w-pitchwrap").hidden = true;
   // A bullpen can't follow a game the player pitched in: once innings are logged for the day before, it becomes a recovery day
   let penDropped = null;
   if (ath && !posOnly) DAYS.forEach(([k])=>{ const g = w.d[k]==="pen" && getGame(ath, addDays(dates[k], -1));
     if (g && (ipOuts(g.ip) > 0 || +g.pitches > 0)){ w.d[k] = "rec"; penDropped = k; } });
+  return {dates, built, games, calGame, plan, w, calMoved, posOnly, penDropped};
+}
+// the days with a planned bullpen (full or light; not the game-day "bullpen if not pitching"), from the day they joined
+function penDates(ath, p){
+  return DAYS.filter(([k])=>{ const dt = p.dates[k], cu = programDay(ath, dt), t = cu ? cu.t : p.w.d[k], T = cu ? cu.T : DAYTYPES[t];
+    return T && T.pen && t!=="pospen" && dt >= joinedOn(ath); }).map(([k])=>p.dates[k]);
+}
+// a bullpen with pitches (or a quick log with a count) saved for that athlete and day
+function penLogged(ath, date){
+  const s = slug(ath), ob = outbox();
+  return serverPens.concat(Object.values(ob.pens)).some(r=>r && !ob.del.includes(r.id) && slug(r.athlete||"")===s && r.date===date
+    && ((r.pitches||[]).length > 0 || (r.quick && +r.count > 0)));
+}
+function renderWeek(){
+  $("w-age").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.v===setup.age));
+  const bq = BQ_DAYS[setup.age] || [];
+  const today = schedWeek ? "" : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()];
+  const ath = curAthlete(), start = joinedOn(ath), todayDate = localDate();
+  const set = GAME_SETS.find(x=>x.k===weekKey) || GAME_SETS[0];
+  if (pitchKey!=="none" && !set.days.includes(pitchKey)) pitchKey = "none";
+  const P = weekPlan(ath, setup.age, schedWeek), {dates, built, games, calGame, plan, w, calMoved, posOnly, penDropped} = P;
+  $("w-pitchwrap").hidden = built || set.days.length < 2 || posOnly;
+  $("w-pitch").innerHTML = set.days.map(d=>[d, d]).concat([["none","Didn't pitch"]])
+    .map(([v,l])=>`<button type="button" data-v="${v}" class="${pitchKey===v?'on':''}">${l}</button>`).join("");
   const penAt = DAYS.map(([k])=>k).find(k=>w.d[k]==="pen");
   const penNote = posOnly ? " Position player schedule."
     : penDropped ? " No bullpen on "+DAYS.find(([k])=>k===penDropped)[1]+": pitched in the game the day before."
@@ -1222,13 +1247,14 @@ function renderWeek(){
     const armA = t==="pen" || t==="light" || t==="phi" || t==="pmod", recProg = t==="rec" || t==="tol";
     const arm = armA ? progList("Arm care A", ARM_A) : t==="lt" ? progList("Arm care B", ARM_B) : "";
     const recov = recProg ? progList("Recovery / mobility program (before or after throwing)", RECOVERY) : "";
-    const btn = T.pen ? `<button class="small" data-pen="${dates[d]}">${t==="pospen"?"Log bullpen (if not pitching)":"Log this bullpen"}</button>` : "";
+    const btn = T.pen ? `<button class="small" data-pen="${dates[d]}" data-pt="${t}">${t==="pospen"?"Log bullpen (if not pitching)":"Log this bullpen"}</button>` : "";
     let check = "", game = "";
     if (built && t==="game" && !ath) game = `<div class="glog"><button class="small" data-gneedath>Log this game</button></div>`;
     else if (built && t==="game"){
       const g = games[dates[d]], un = plan.unavailable[dates[d]];
       game = `<div class="glog"><div class="q">Did ${esc(ath)} pitch?</div>
-        <div class="seg" data-gp="${dates[d]}"><button type="button" data-v="0" class="${g.pitched?'':'on'}">Not used</button><button type="button" data-v="1" class="${g.pitched?'on':''}">Pitched</button></div>
+        <div class="seg" data-gp="${dates[d]}"><button type="button" data-v="0" class="${g.pitched===false?'on':''}">Not used</button><button type="button" data-v="1" class="${g.pitched?'on':''}">Pitched</button></div>
+        ${g.pitched && !(+g.pitches > 0) && dates[d] <= todayDate ? `<div class="gwarn">Add the pitch count: the game isn't logged until it's in.</div>` : ""}
         ${un ? `<div class="gwarn">Not available: still in down days after pitching on ${new Date(un+"T00:00:00").toLocaleDateString("en-AU",{weekday:"long", day:"numeric", month:"short"})}</div>` : ""}</div>`
         + (g.pitched || hasStats(g) ? gameHtml(ath, dates[d]) : "");
     }
@@ -1275,7 +1301,7 @@ function renderWeek(){
       ${cu ? (cu.kind==="off" ? "" : (cu.throws ? earlyHtml() : "") + prepHtml()) : on ? earlyHtml() + prepHtml() + plyoHtml(T.pl, t) : ""}${arm}${recov}${btn}${ath && sprinter(ath) && (t==="pen" || t==="light") ? sprintHtml(ath, dates[d], t==="pen" ? 1 : 2) : ""}${game}${check}
     </div>`;
   }).join("");
-  if (role==="player" && schedWeek===0) pushGameDays(gameDays);
+  if (role==="player" && schedWeek===0) pushPlanDays(dates.Mon, gameDays, penDates(ath, P));
   renderStrip(dates, w, ath, today, posOnly, built, games);
   renderTeam();
 }
@@ -1330,7 +1356,7 @@ $("w-age").addEventListener("click", e=>{const b=e.target.closest("button"); if(
   repaintAll(); renderWeek(); renderHist(); renderHit();});
 $("w-days").addEventListener("click", e=>{
   const pb = e.target.closest("button[data-pen]");
-  if (pb){ openPenFor(pb.dataset.pen); return; }
+  if (pb){ openPenFor(pb.dataset.pen, pb.dataset.pt); return; }
   if (e.target.closest("[data-gneedath]")){
     window.scrollTo({top:0, behavior:"smooth"}); $("w-ath").focus();
     $("w-ath").placeholder = "Enter the athlete's name first";
@@ -1378,7 +1404,8 @@ function setTab(t){
 // "Log this bullpen": carry on with a pen in progress (this session, or one saved on this phone),
 // otherwise a new pen for that athlete and day
 let penForDate = null;
-function openPenFor(date){
+// light days open the light pen (15 pitches, picked as they go); full pen days open Base sequence +1 set (32)
+function openPenFor(date, type){
   const ath = curAthlete();
   if (pen && pen.status==="live" && live){ setTab("pens"); show("v-live"); return; }
   const open = ath && Object.values(Object.assign({}, Object.fromEntries(histDocs.map(r=>[r.id, r])), outbox().pens))
@@ -1387,7 +1414,11 @@ function openPenFor(date){
   if (open){ openSummary(open); pen.status = "live"; openLive(); return; }
   penForDate = date;
   if (ath && role!=="player"){ $("f-ath").value = ath; loadAthlete(); }
-  $("f-for").textContent = "Bullpen for "+new Date(date+"T00:00:00").toLocaleDateString("en-AU",{weekday:"long", day:"numeric", month:"short"});
+  if (type==="light") setup.fw = "light"; else if (type){ setup.fw = "base"; setup.lvl = 2; }
+  repaintAll(); paintSetup();
+  $("f-for").textContent = "Bullpen for "+new Date(date+"T00:00:00").toLocaleDateString("en-AU",{weekday:"long", day:"numeric", month:"short"})
+    + (type==="light" ? " · light day, 15 pitches" : type ? " · full pen day, 30 to 35 pitches" : "") + ". You can change the pen below.";
+  $("q-date").value = date;
   $("f-for").hidden = false;
   show("v-setup");
 }
@@ -1462,9 +1493,10 @@ function paintSetup(){
   $("lvl-wrap").querySelector(".label").textContent = base ? "Volume" : "Level";
   $("f-lvl").querySelectorAll("button").forEach(b=>{ const v = +b.dataset.v;
     b.hidden = base && v>3; b.textContent = base ? ["Base","+1 set","+2 sets"][v-1] || v : v; b.classList.toggle("on", v===setup.lvl); });
-  $("lvl-wrap").hidden = setup.fw==="control"||setup.fw==="custom";
+  const noLvl = ["control","custom","light"].includes(setup.fw);
+  $("lvl-wrap").hidden = noLvl;
   $("des-wrap").hidden = setup.fw!=="des";
-  const k = (setup.fw==="control"||setup.fw==="custom") ? setup.fw : setup.fw+setup.lvl;
+  const k = noLvl ? setup.fw : setup.fw+setup.lvl;
   let txt = DESC[k];
   const def = penDef(setup.fw, setup.lvl);
   if (def.mode==="plan"){
@@ -1515,6 +1547,28 @@ $("w-ath").addEventListener("change", ()=>{
 });
 $("f-ath").addEventListener("change", ()=>{ const v = $("f-ath").value.trim(); if (v){ $("w-ath").value = v; try{ localStorage.setItem("bqpen.ath", v); }catch(e){} } });
 function paintArmBefore(){ $("f-armb").innerHTML = scaleHtml("f:before", armBefore); }
+// Quick log: a pen thrown without the app, saved with its date, pitch count, strikes (optional) and arm after
+let qArm = null;
+function paintQuick(){ $("q-arm").innerHTML = scaleHtml("q:after", qArm); $("q-date").max = localDate(); if (!$("q-date").value) $("q-date").value = localDate(); }
+paintQuick();
+$("q-save").addEventListener("click", ()=>{
+  const err = t => { $("q-err").textContent = t; $("q-err").hidden = false; $("q-ok").hidden = true; };
+  const ath = $("f-ath").value.trim(), date = $("q-date").value, n = Number($("q-n").value), sv = $("q-s").value.trim(), k = sv==="" ? null : Number(sv);
+  if (!ath){ err("Enter the athlete's name first."); $("f-ath").focus(); return; }
+  if (!date || date > localDate()) return err("Pick the day the pen was thrown (today or earlier).");
+  if (!Number.isInteger(n) || n < 1 || n > 150) return err("Enter the total pitches as a whole number.");
+  if (k!=null && (!Number.isInteger(k) || k < 0 || k > n)) return err("Strikes must be a whole number, no more than the total pitches.");
+  const a = athleteDocs[slug(ath)] || {}, now = Date.now();
+  const body = {id:"q"+now.toString(36)+Math.random().toString(36).slice(2,6), athlete:ath, age:a.age || setup.age, hand:a.hand || setup.hand,
+    quick:true, count:n, strikes:k, fw:"quick", lvl:null, penKey:"quick", penName:"Quick log", mode:"quick", date,
+    createdAt:now, updatedAt:now, status:"done", pitches:[], hitters:[], armBefore:null, armAfter:qArm};
+  body.summary = penSummary(body);
+  const ob = outbox(); ob.pens[body.id] = body; saveOutbox(ob);
+  if (qArm!=null) setCheckin(ath, date, "after", qArm);
+  $("q-err").hidden = true; $("q-ok").textContent = `Saved: ${n} pitches on ${new Date(date+"T00:00:00").toLocaleDateString("en-AU",{weekday:"short", day:"numeric", month:"short"})}.`; $("q-ok").hidden = false;
+  $("q-n").value = $("q-s").value = ""; qArm = null; paintQuick();
+  rebuildHist(); renderWeek(); flush();
+});
 paintArmBefore();
 // one handler for every 1-10 scale; tapping the chosen number again clears it
 document.addEventListener("click", e=>{
@@ -1522,6 +1576,7 @@ document.addEventListener("click", e=>{
   const [where, field, date] = b.parentElement.dataset.k.split(":"), v = +b.dataset.v;
   if (where==="w"){ const ath = curAthlete(), cur = (getCheckin(ath, date)||{})[field]; setCheckin(ath, date, field, cur===v ? null : v); renderWeek(); }
   else if (where==="f"){ armBefore = armBefore===v ? null : v; paintArmBefore(); }
+  else if (where==="q"){ qArm = qArm===v ? null : v; paintQuick(); }
   else if (where==="s" && pen){
     pen.armAfter = pen.armAfter===v ? null : v; queueSave();
     setCheckin(pen.athlete, pen.date, "after", pen.armAfter);
@@ -1540,7 +1595,7 @@ $("start").addEventListener("click", ()=>{
   const def = penDef(setup.fw, setup.lvl);
   const now = new Date();
   pen = { id:"p"+now.getTime().toString(36)+Math.random().toString(36).slice(2,6), athlete:ath, age:setup.age, hand:setup.hand, mix:setup.mix.slice(),
-          design: setup.fw==="des" ? setup.des : null, fw:setup.fw, lvl:(setup.fw==="control"||setup.fw==="custom")?null:setup.lvl,
+          design: setup.fw==="des" ? setup.des : null, fw:setup.fw, lvl:["control","custom","light"].includes(setup.fw)?null:setup.lvl,
           penKey:def.key, penName:def.name, mode:def.mode, date:penForDate || localDate(now), createdAt:now.getTime(),
           status:"live", pitches:[], hitters:[], armBefore, armAfter:null };
   if (armBefore!=null) setCheckin(ath, pen.date, "before", armBefore);
@@ -1767,7 +1822,7 @@ $("l-finish").addEventListener("click", ()=>{
 
 // ---------- stats ----------
 function computeStats(r){
-  const ps = r.pitches, n = ps.length;
+  const ps = r.pitches || [], n = ps.length;
   const st = {n, strikes:0, hit:0, pts:0, os:0, types:{}, osStrikeRates:[], gatePct:null, shapePct:null};
   ps.forEach(p=>{
     if (p.strike) st.strikes++; if (hitTarget(p)) st.hit++; st.pts += p.pts; if (OS(p.p)) st.os++;
@@ -1796,10 +1851,14 @@ function computeStats(r){
   const vs = ps.filter(p=>typeof p.v==="number"), fv = vs.filter(p=>FAM[p.p]==="FB");
   st.topVelo = vs.length ? Math.max(...vs.map(p=>p.v)) : null;
   st.fbVelo = fv.length ? Math.round(10*fv.reduce((a,p)=>a+p.v,0)/fv.length)/10 : null;
+  // a quick log has the pitch count (and strikes, if given) and nothing else
+  if (r.quick){ st.quick = true; st.n = +r.count || 0; st.strikes = r.strikes!=null ? +r.strikes : null; }
   return st;
 }
 const pct = (a,b) => b ? Math.round(100*a/b) : 0;
 function renderStats(el, st){
+  if (st.quick){ el.innerHTML = [["Pitches", st.n]].concat(st.strikes!=null ? [["Strikes", pct(st.strikes,st.n)+"%"]] : [])
+    .map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join(""); return; }
   const cells = [["Pitches",st.n],["Strikes",pct(st.strikes,st.n)+"%"],["Hit zone",pct(st.hit,st.n)+"%"],["Points",st.pts+" / "+st.max],["Offspeed",pct(st.os,st.n)+"%"]];
   if (st.gatePct!=null) cells.push(["Through gate",Math.round(st.gatePct*100)+"%"]);
   if (st.shapePct!=null) cells.push(["Shape match",Math.round(st.shapePct*100)+"%"]);
@@ -1825,6 +1884,8 @@ function evaluate(r, st){
     case "cmd5": case "tun5": return [st.wins>=6 && st.loadedWalks===0 && (st.ttp==null||st.ttp<1.5) && pct(st.os,st.n)>=40, "Target: win 6 of 8, no walks with bases loaded, time to plate under 1.5 s, 40%+ offspeed"];
     case "des5": return [st.wins>=6 && st.loadedWalks===0 && pct(st.design,st.n)>=30, "Target: win 6 of 8, no walks with bases loaded, design pitch 30%+ of the pen"];
     case "base1": case "base2": case "base3": return [null, "Base sequence: intensity 80% to max, no set target"];
+    case "light": return [null, "Light pen: 15 pitches at 70-80%, no set target"];
+    case "quick": return [null, "Quick log: the pitch count only, so it isn't in location, command or pitch-type stats"];
     default: return [null, "No target for a custom pen"];
   }
 }
@@ -1854,7 +1915,9 @@ function openSummary(r){
   pen = r; show("v-sum");
   const st = computeStats(r), [ok, txt] = evaluate(r, st);
   $("s-title").textContent = r.athlete;
-  $("s-sub").textContent = r.penName+" · "+r.date+" · "+r.age+" · "+(r.hand==="L"?"LHP":"RHP")+" · mix "+mixOf(r).join(", ")+(r.status==="live"?" · in progress":"");
+  $("s-sub").textContent = r.quick ? "Quick log · "+r.date+" · "+r.age+" · "+r.count+" pitches"+(r.strikes!=null ? ", "+r.strikes+" strikes" : "")
+    : r.penName+" · "+r.date+" · "+r.age+" · "+(r.hand==="L"?"LHP":"RHP")+" · mix "+mixOf(r).join(", ")+(r.status==="live"?" · in progress":"");
+  ["szone","s-types","s-log"].forEach(id=>{ $(id).closest(".card").hidden = !!r.quick; });
   $("s-verdict").innerHTML = ok==null ? `<div class="pen-desc">${esc(txt)}</div>` :
     `<div class="verdict ${ok?'pass':'fail'}"><b>${ok?"Target met":"Target not met"}</b><span class="pen-desc">${esc(txt)}</span></div>`;
   paintSummaryArm(r);
@@ -1869,7 +1932,8 @@ function openSummary(r){
   $("s-resume").hidden = r.status!=="live";
   $("s-confirm").hidden = true; $("s-del").hidden = !isCoach;
   // players can resume and re-run their own pens; deleting stays with coaches
-  $("s-again").hidden = false;
+  $("s-again").hidden = !!r.quick;
+  $("s-again").closest(".card").hidden = $("s-resume").hidden && $("s-again").hidden && $("s-del").hidden;
 }
 function paintSummaryArm(r){
   const b = r.armBefore ?? null, a = r.armAfter ?? null;
@@ -1932,6 +1996,7 @@ serverPens = lsGet("bqpen.cache", []);
 function penSummary(r){
   try{
     const st = computeStats(r), [ok, target] = evaluate(r, st), opt = v => v==null ? null : Math.round(v*100);
+    if (st.quick) return {pitches: st.n, strikePct: st.strikes!=null && st.n ? pct(st.strikes,st.n) : null, quick: "Yes", target};
     return {pitches:st.n, strikePct:pct(st.strikes,st.n), hitZonePct:pct(st.hit,st.n), points:st.pts, maxPoints:st.max, offspeedPct:pct(st.os,st.n),
       gatePct:opt(st.gatePct), shapePct:opt(st.shapePct), hittersWon:st.hitters ? st.wins+"/"+st.hitters : null,
       targetMet: ok==null ? null : ok ? "Yes" : "No", target, topVelo: st.topVelo, fbVelo: st.fbVelo,
@@ -2071,7 +2136,7 @@ function renderProfile(){
   const v = veloHtml(name, "Velo", pens); $("pf-velo").innerHTML = v; $("pf-velo").hidden = !v;
   $("pf-pens-card").hidden = a.type==="POS" && !pens.length;
   $("pf-pens").innerHTML = pens.length ? pens.map(r=>{ const st = computeStats(r), top = st.topVelo;
-    return `<div class="prow" data-pfpen="${esc(r.id)}" style="cursor:pointer"><div><div class="n">${dd(r.date)} · ${esc(r.penName||"Pen")}</div><div class="m">${st.n} pitches · ${pct(st.strikes,st.n)}% strikes · hit zone ${pct(st.hit,st.n)}%${top?" · top "+top+" mph":""}${r.status==="live"?" · in progress":""}</div></div><span class="m">›</span></div>`; }).join("")
+    return `<div class="prow" data-pfpen="${esc(r.id)}" style="cursor:pointer"><div><div class="n">${dd(r.date)} · ${esc(r.penName||"Pen")}</div><div class="m">${st.quick ? `${st.n} pitches${st.strikes!=null ? " · "+pct(st.strikes,st.n)+"% strikes" : ""} · quick log` : `${st.n} pitches · ${pct(st.strikes,st.n)}% strikes · hit zone ${pct(st.hit,st.n)}%`}${top?" · top "+top+" mph":""}${r.status==="live"?" · in progress":""}</div></div><span class="m">›</span></div>`; }).join("")
     : `<div class="empty">No bullpens logged yet.</div>`;
   // arm check-ins
   const chk = profRows(d.checkins, [checkinDocs, ob.checkins], name).filter(c=>c.before!=null || c.after!=null).sort((x,y)=>y.date.localeCompare(x.date));
@@ -2179,7 +2244,7 @@ async function loadAll(){
   const since = new Date(weekDates(-2).Mon+"T00:00:00");
   // games and hitting for the whole season (from 1 July): the goal numbers are season numbers
   const t0 = new Date(), season = (t0.getMonth()>=6 ? t0.getFullYear() : t0.getFullYear()-1)+"-07-01";
-  const [p, a, c, g, h, sp, pn, lp] = await Promise.all([
+  const [p, a, c, g, h, sp, pn, lp, rp] = await Promise.all([
     sb.from("pens").select("data").order("created_at",{ascending:false}).limit(60),
     sb.from("athletes").select("id,data").limit(500),
     sb.from("checkins").select("data").gte("day", localDate(since)).limit(2000),
@@ -2190,9 +2255,12 @@ async function loadAll(){
     // pain on an individual program day, older ones too: they set where the program is up to
     sb.from("checkins").select("data").eq("data->>pain", "true").limit(2000),
     // bullpens still marked in progress, older ones too: they get closed below
-    sb.from("pens").select("data").eq("data->>status", "live").limit(200)]);
-  [p, a, c, g, h, sp, pn, lp].forEach(r=>{ if (!r.error) r.data = clean(r.data); });
-  if (!p.error){ serverPens = p.data.map(r=>r.data); lsSet("bqpen.cache", serverPens); }
+    sb.from("pens").select("data").eq("data->>status", "live").limit(200),
+    // every pen from the last two weeks (missing bullpens on the coaches' list)
+    sb.from("pens").select("data").gte("data->>date", localDate(since)).limit(1000)]);
+  [p, a, c, g, h, sp, pn, lp, rp].forEach(r=>{ if (!r.error) r.data = clean(r.data); });
+  if (!p.error){ const byId = {}; p.data.concat(rp.error ? [] : rp.data).forEach(r=>{ byId[r.data.id] = r.data; });
+    serverPens = Object.values(byId); lsSet("bqpen.cache", serverPens); }
   if (!a.error){ athleteDocs = {}; a.data.forEach(r=>{ athleteDocs[r.id] = r.data; }); lsSet("bqpen.athletes", athleteDocs); }
   if (!c.error){ checkinDocs = {}; c.data.concat(sp.error ? [] : sp.data, pn.error ? [] : pn.data).forEach(r=>{ checkinDocs[r.data.id] = r.data; }); lsSet("bqpen.checkins", checkinDocs); }
   if (!g.error){ gameDocs = {}; g.data.forEach(r=>{ gameDocs[r.data.id] = r.data; }); lsSet("bqpen.games", gameDocs); }
@@ -2252,7 +2320,7 @@ async function afterAuth(){
     await flush(); await loadAll();
   }
   renderAcct();
-  if (pen && $("v-sum").hidden===false) $("s-del").hidden = !isCoach;
+  if (pen && $("v-sum").hidden===false){ $("s-del").hidden = !isCoach; if (isCoach) $("s-del").closest(".card").hidden = false; }
   if (role==="coach") loadPlayers();
 }
 // Pens saved on this phone before anyone signed in go into the first account that signs in here
@@ -2418,11 +2486,12 @@ $("push-btn").addEventListener("click", async ()=>{
   }catch(e){ note.textContent = "Couldn't change reminders. Check your connection and try again."; btn.disabled = false; return; }
   btn.disabled = false; renderPush();
 });
-// The schedule already knows a player's game days; the reminder server gets this week's whenever they change.
-function pushGameDays(days){
+// The schedule already knows a player's game and bullpen days; the reminder server gets this week's whenever they change
+// (it keeps last week's too, so the morning message can say what's still missing from yesterday).
+function pushPlanDays(from, games, pens){
   if (!sb || !lsGet("bqpen.push", false)) return;
-  const key = days.join(","); if (lsGet("bqpen.gamedays", "") === key) return;
-  sb.rpc("set_my_game_days", {p_days: days}).then(({error})=>{ if (!error) lsSet("bqpen.gamedays", key); });
+  const key = from+"|"+games.join(",")+"|"+pens.join(","); if (lsGet("bqpen.plandays", "") === key) return;
+  sb.rpc("set_my_plan_days", {p_from: from, p_games: games, p_pens: pens}).then(({error})=>{ if (!error) lsSet("bqpen.plandays", key); });
 }
 function renderMe(){
   const prof = myProfile();
@@ -2822,7 +2891,7 @@ function renderHist(){
     if (!inGroup(r.athlete, r.age)) return "";
     const st = computeStats(r), [ok] = evaluate(r, st);
     const pill = r.status==="live" ? `<span class="pill">In progress</span>` : ok==null ? "" : `<span class="pill ${ok?'pass':'fail'}">${ok?"Target met":"Not met"}</span>`;
-    return `<button data-i="${i}"><span class="n">${esc(r.athlete)} ${pill}</span><span class="s">${st.n? st.pts+" / "+st.max+" pts":"–"}</span><span class="m">${esc(r.penName)} · ${r.date} · ${st.n} pitches</span></button>`;
+    return `<button data-i="${i}"><span class="n">${esc(r.athlete)} ${pill}</span><span class="s">${st.quick ? "Quick log" : st.n? st.pts+" / "+st.max+" pts":"–"}</span><span class="m">${esc(r.penName)} · ${r.date} · ${st.n} pitches</span></button>`;
   }).join("");
 }
 $("hist").addEventListener("click", e=>{ const b=e.target.closest("button[data-i]"); if(!b) return; openSummary(JSON.parse(JSON.stringify(histDocs[+b.dataset.i]))); });

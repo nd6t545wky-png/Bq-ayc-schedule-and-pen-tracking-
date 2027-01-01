@@ -229,6 +229,7 @@ table.log tr.sub td{color:var(--muted);font-size:14px;padding-top:0}
 table.log td.flag{color:var(--miss);font-weight:700}
 details.sect>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 details.sect>summary::-webkit-details-marker{display:none}
+#q-wrap[open]>:not(summary){margin-top:10px}
 details.sect>summary::after{content:"›";font-size:22px;color:var(--muted);transition:transform var(--duration-fast) var(--ease-smooth-out)}
 details.sect[open]>summary::after{transform:rotate(90deg)}
 details.plist{font-size:15px;border-top:.5px solid var(--line);padding-top:8px}

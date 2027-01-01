@@ -1,15 +1,26 @@
 // Sends the players' reminders. Called by pg_cron (public.push_kick) with the cron secret:
-//   {kind: "arm"}  every day 7:30am Brisbane: arm check-in, to every subscribed player
-//   {kind: "game"} 3pm Brisbane on a player's game days, only if that game isn't logged yet
+//   {kind: "arm"}  every day 7:30am Brisbane: arm check-in, to every subscribed player, saying what's still missing from
+//                  yesterday (a game, a pitch count, a bullpen) if anything is
+//   {kind: "game"} 8pm Brisbane: today's game or bullpen, only if it isn't logged yet (push_due works out who and what)
 //   {kind: "week"} Sunday 6pm Brisbane: how many BQ approach goals the player met this week (only if they logged a game)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const MSG: Record<string, {title: string; body: string}> = {
-  // the words that matter go first: the phone already shows the app's name above the title
-  arm: {title: "Arm check-in", body: "How does your arm feel today? Your schedule for today is in the app."},
-  game: {title: "Log your game", body: "Today's game isn't logged yet."},
-};
+// the words that matter go first: the phone already shows the app's name above the title
+// missing: 'count' (marked Pitched, no pitch count), 'game', 'pen'
+function armMsg(missing: string[]) {
+  const what = missing.map((m) => ({count: "pitch count", game: "game", pen: "bullpen"}[m])).filter(Boolean);
+  return {title: "Arm check-in", body: "How does your arm feel today? " + (what.length
+    ? `Yesterday's ${what.join(" and ")} ${what.length > 1 ? "aren't" : "isn't"} logged yet.`
+    : "Your schedule for today is in the app.")};
+}
+function eveningMsg(missing: string[]) {
+  const game = missing.includes("count") ? "count" : missing.includes("game") ? "game" : null, pen = missing.includes("pen");
+  if (game && pen) return {title: "Log today's game and bullpen", body: "Neither is logged yet."};
+  if (game === "count") return {title: "Add your pitch count", body: "Today's game is marked Pitched but has no pitch count."};
+  if (game) return {title: "Log your game", body: "Today's game isn't logged yet."};
+  return {title: "Log your bullpen", body: "Today's bullpen isn't logged yet. Already thrown? Use Quick log."};
+}
 // the same goals as the app's score rings (index.html: GOALS, qabWhy, sitDone, hardOf)
 const pct = (a: number, b: number) => b ? Math.round(100 * a / b) : null;
 const HIT = ["1B", "2B", "3B", "HR", "BH"];
@@ -57,9 +68,9 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({kind, sent, gone}), {headers: {"Content-Type": "application/json"}});
   }
 
-  const msg = MSG[kind]; if (!msg) return new Response("bad kind", {status: 400});
+  if (kind !== "arm" && kind !== "game") return new Response("bad kind", {status: 400});
   const { data: subs, error } = await db.rpc("push_due", {p_kind: kind});
   if (error) return new Response(error.message, {status: 500});
-  for (const s of subs || []) await send(s, msg);
+  for (const s of subs || []) await send(s, (kind === "arm" ? armMsg : eveningMsg)(s.missing || []));
   return new Response(JSON.stringify({kind, sent, gone}), {headers: {"Content-Type": "application/json"}});
 });
