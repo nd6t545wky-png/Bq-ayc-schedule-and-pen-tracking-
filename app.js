@@ -2459,7 +2459,7 @@ async function pushEnable(){
   const sub = await r.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64key(PUSH_KEY)});
   const {data, error} = await sb.rpc("save_push_sub", {p_sub: sub.toJSON()});
   if (error || data!=="ok") throw new Error("save");
-  lsSet("bqpen.push", true); lsSet("bqpen.gamedays", ""); renderWeek();   // sends this week's game days
+  lsSet("bqpen.push", true); lsSet("bqpen.plandays", ""); renderWeek();   // sends this week's game and pen days to the new sign-up
   return true;
 }
 // Reminders are on unless a player turns them off: a phone that already allows notifications is signed up straight
