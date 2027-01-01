@@ -2850,7 +2850,7 @@ function sweepRings(el, who){
     const m = txt.match(/^(\d+(?:\.\d+)?)(.*)$/);
     if (num && m){
       const end = +m[1], dec = (m[1].split(".")[1]||"").length, pm = prev && prev.txt.match(/^(\d+(?:\.\d+)?)/), start = pm ? +pm[1] : 0, t0 = performance.now();
-      const step = now=>{ const k = Math.min(1, (now-t0)/650), e = 1 - Math.pow(1-k, 3);
+      const step = now=>{ const k = Math.min(1, (now-t0)/500), e = 1 - Math.pow(1-k, 3);
         num.textContent = (start + (end-start)*e).toFixed(dec) + m[2]; if (k<1 && num.isConnected) requestAnimationFrame(step); };
       num.textContent = start.toFixed(dec) + m[2]; requestAnimationFrame(step);
     }
