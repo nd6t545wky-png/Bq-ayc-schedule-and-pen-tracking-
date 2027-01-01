@@ -929,7 +929,7 @@ function readGameForm(box, athlete, date){
   if (out.fps!=null && out.bf!=null && out.fps>out.bf) return {err:"First-pitch strikes can't be more than batters faced."};
   if (out.c11w!=null && out.c11!=null && out.c11w>out.c11) return {err:"1-1 counts won can't be more than 1-1 counts."};
   if (out.c11!=null && out.bf!=null && out.c11>out.bf) return {err:"1-1 counts can't be more than batters faced."};
-  if (out.pitched==null && out.pitches > 0) out.pitched = true;   // a pitch count means they pitched
+  if (out.pitches > 0) out.pitched = true;   // a pitch count means they pitched, even if Not used was tapped first
   out.updatedAt = Date.now();
   return {game: out};
 }
